@@ -7,6 +7,20 @@ spec:
   podSelector: {}
   policyTypes: [Ingress]
 ---
+# Metrics server (kube-prometheus-stack / Prometheus Operator) scrapes every pod.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-monitoring
+  namespace: simu
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: monitoring }
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -25,6 +39,10 @@ spec:
         - podSelector: {}
       ports:
         - { protocol: TCP, port: 8081 }
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }
+      ports:
+        - { protocol: TCP, port: 8081 }
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -41,3 +59,5 @@ spec:
         - podSelector:
             matchExpressions:
               - { key: part-of, operator: In, values: [simu] }
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: monitoring } }

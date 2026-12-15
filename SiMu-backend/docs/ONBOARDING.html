@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiMu — онбординг-манифест</title>
+<style>
+  :root { --ink:#1f2328; --muted:#57606a; --line:#d8dee4; --bg:#ffffff; --panel:#f6f8fa; --accent:#2563eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.55; }
+  .layout { display:grid; grid-template-columns:320px minmax(0,1fr); min-height:100vh; }
+  aside { position:sticky; top:0; height:100vh; overflow:auto; padding:20px 16px; border-right:1px solid var(--line); background:var(--panel); font-size:13px; }
+  aside h1 { font-size:16px; margin:0 0 12px; }
+  aside ul { list-style:none; padding-left:0; margin:0; }
+  aside ul ul { padding-left:14px; margin:4px 0 8px; }
+  aside li { margin:3px 0; }
+  aside a { color:var(--muted); text-decoration:none; }
+  aside a:hover { color:var(--accent); }
+  main { padding:32px 48px 80px; max-width:1050px; }
+  h1 { font-size:30px; margin-top:0; }
+  h2 { margin-top:42px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:23px; }
+  h3 { margin-top:30px; font-size:18px; }
+  a { color:var(--accent); }
+  code { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-size:0.9em; }
+  pre { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; overflow:auto; }
+  pre code { background:none; border:none; padding:0; font-size:12.5px; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:var(--panel); }
+  blockquote { border-left:4px solid var(--line); margin:12px 0; padding:4px 14px; color:var(--muted); background:var(--panel); }
+  @media (max-width:900px) { .layout { grid-template-columns:1fr; } aside { position:static; height:auto; border-right:none; border-bottom:1px solid var(--line); } main { padding:20px; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside>
+<h1>SiMu · онбординг</h1>
+<div class="toc">
+<ul>
+<li><a href="#0-5">0. Быстрый старт (5 минут)</a><ul>
+<li><a href="#01">0.1. Поднять бэкенд</a></li>
+<li><a href="#02">0.2. Поднять фронтенд</a></li>
+<li><a href="#03">0.3. Что где открывается</a></li>
+<li><a href="#04-env-ui">0.4. Что проверить в .env для локального UI</a></li>
+</ul>
+</li>
+<li><a href="#1">1. Как проходит запрос</a><ul>
+<li><a href="#11">1.1. Общая цепочка</a></li>
+<li><a href="#12-nginx">1.2. Маршрутизация nginx</a></li>
+<li><a href="#13">1.3. Маршруты шлюза</a></li>
+<li><a href="#14">1.4. Фильтры шлюза</a></li>
+<li><a href="#15">1.5. Аутентификация внутри сервисов</a></li>
+<li><a href="#16">1.6. Сессия фронтенда и обновление токенов</a></li>
+<li><a href="#17">1.7. Ошибки</a></li>
+</ul>
+</li>
+<li><a href="#2">2. Карта фич</a></li>
+<li><a href="#3">3. Фичи по шагам</a><ul>
+<li><a href="#31">3.1. Регистрация</a></li>
+<li><a href="#32-e-mail">3.2. Подтверждение e-mail</a></li>
+<li><a href="#33">3.3. Вход по паролю</a></li>
+<li><a href="#34">3.4. Выход</a></li>
+<li><a href="#35">3.5. Автопродление токенов (незаметная фича)</a></li>
+<li><a href="#36">3.6. Восстановление пароля</a></li>
+<li><a href="#37-google">3.7. Вход через Google</a></li>
+<li><a href="#38-home">3.8. Библиотека (каталог) на /home</a></li>
+<li><a href="#39">3.9. Поиск</a></li>
+<li><a href="#310">3.10. Загрузка трека</a></li>
+<li><a href="#311">3.11. Страница трека и удаление</a></li>
+<li><a href="#312">3.12. Плеер в браузере</a></li>
+<li><a href="#313">3.13. Плейлисты</a></li>
+<li><a href="#314">3.14. Профиль</a></li>
+<li><a href="#315">3.15. Удаление аккаунта</a></li>
+<li><a href="#316-ruen">3.16. Локализация RU/EN</a></li>
+</ul>
+</li>
+<li><a href="#4">4. Фичи, которых нет на фронте (бэкенд целиком)</a><ul>
+<li><a href="#41-api">4.1. Роли и внутренние API</a></li>
+<li><a href="#42">4.2. Аудит входов</a></li>
+<li><a href="#43">4.3. Ограничение частоты</a></li>
+<li><a href="#44">4.4. Идемпотентность</a></li>
+<li><a href="#45-outbox-kafka-dlt">4.5. События: outbox, Kafka, DLT</a></li>
+<li><a href="#46">4.6. Кэши</a></li>
+<li><a href="#47-api">4.7. Наблюдаемость и документация API</a></li>
+</ul>
+</li>
+<li><a href="#5-docker">5. Docker: локальный стенд</a><ul>
+<li><a href="#51">5.1. Что поднимается</a></li>
+<li><a href="#52">5.2. Как устроены образы</a></li>
+<li><a href="#53">5.3. Зависимости и проверки</a></li>
+<li><a href="#54">5.4. Команды</a></li>
+<li><a href="#55">5.5. Проверка стенда</a></li>
+</ul>
+</li>
+<li><a href="#6-kubernetes">6. Kubernetes</a><ul>
+<li><a href="#61">6.1. Состав</a></li>
+<li><a href="#62">6.2. Как ставить</a></li>
+<li><a href="#63">6.3. Проверки и эксплуатация</a></li>
+</ul>
+</li>
+<li><a href="#7-cicd">7. CI/CD</a></li>
+<li><a href="#8">8. Известные особенности и грабли (сводка)</a></li>
+<li><a href="#9-">9. Если что-то не идёт</a></li>
+<li><a href="#10">10. Что читать дальше</a></li>
+</ul>
+</div>
+
+</aside>
+<main>
+<h1 id="simu-">SiMu — онбординг-манифест</h1>
+<blockquote>
+<p>Как пройти путь от кнопки в интерфейсе до записи в базе и обратно.
+Документ описывает <strong>фактическую</strong> реализацию, включая места, где фронтенд и бэкенд расходятся.</p>
+</blockquote>
+<p><strong>Репозитории</strong></p>
+<table>
+<thead>
+<tr>
+<th>Репозиторий</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SiMu-backend/</code> (вложенная папка)</td>
+<td>Gradle-мультимодуль: common, api-gateway, auth-service, user-service, music-service, playlist-service, deploy, scripts, docs</td>
+</tr>
+<tr>
+<td><code>SiMu-frontend/</code></td>
+<td>Spring Boot 3.4.3 + Thymeleaf + Tailwind, серверный клиент на :8090</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Обозначения</strong></p>
+<ul>
+<li>«Фронт» — <code>SiMu-frontend/src/main/java/org/simu/client</code> и шаблоны <code>src/main/resources/templates</code>.</li>
+<li>«Бэк» — модули внутри <code>SiMu-backend/</code>.</li>
+<li>Пути к файлам даны от корня соответствующего репозитория.</li>
+<li>В конце каждого раздела — «Как проверить»: что нажать и что увидеть.</li>
+</ul>
+<hr />
+<h2 id="0-5">0. Быстрый старт (5 минут)</h2>
+<h3 id="01">0.1. Поднять бэкенд</h3>
+<pre><code class="language-bash">cd SiMu-backend
+cp .env.example .env          # при необходимости поправьте порты и URL
+docker compose up -d --build
+docker compose ps
+</code></pre>
+<p>Проверка: <code>curl http://localhost:8081/actuator/health</code> должен вернуть 200 (это nginx → шлюз).</p>
+<h3 id="02">0.2. Поднять фронтенд</h3>
+<pre><code class="language-bash">cd SiMu-frontend
+./mvnw spring-boot:run        # или ./mvnw clean package &amp;&amp; java -jar target/client-1.0.0.jar
+</code></pre>
+<p>Открыть <a href="http://localhost:8090">http://localhost:8090</a>. Фронтенд ходит в <code>BACKEND_URL</code> (по умолчанию <code>http://localhost:8081</code>).</p>
+<h3 id="03">0.3. Что где открывается</h3>
+<table>
+<thead>
+<tr>
+<th>Адрес</th>
+<th>Что это</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="http://localhost:8090">http://localhost:8090</a></td>
+<td>интерфейс SiMu</td>
+</tr>
+<tr>
+<td><a href="http://localhost:8081">http://localhost:8081</a></td>
+<td>nginx-edge, точка входа в API</td>
+</tr>
+<tr>
+<td><a href="http://localhost:8081/actuator/health">http://localhost:8081/actuator/health</a></td>
+<td>health шлюза через nginx</td>
+</tr>
+<tr>
+<td><a href="http://localhost:8082..8085">http://localhost:8082..8085</a></td>
+<td>auth, user, music, playlist напрямую (Swagger и отладка)</td>
+</tr>
+<tr>
+<td><a href="http://localhost:8025">http://localhost:8025</a></td>
+<td>MailHog: письма подтверждения и сброса пароля</td>
+</tr>
+<tr>
+<td><a href="http://localhost:9001">http://localhost:9001</a></td>
+<td>MinIO Console (логин из <code>.env</code>), аудиофайлы в бакете</td>
+</tr>
+<tr>
+<td><a href="http://localhost:9090">http://localhost:9090</a></td>
+<td>Prometheus</td>
+</tr>
+<tr>
+<td><a href="http://localhost:3000">http://localhost:3000</a></td>
+<td>Grafana (дашборд SiMu)</td>
+</tr>
+<tr>
+<td><a href="http://localhost:16686">http://localhost:16686</a></td>
+<td>Jaeger</td>
+</tr>
+</tbody>
+</table>
+<h3 id="04-env-ui">0.4. Что проверить в <code>.env</code> для локального UI</h3>
+<ul>
+<li><code>APP_PUBLIC_URL=http://localhost:8090</code> — иначе ссылки из писем (подтверждение e-mail, сброс пароля) будут вести на старый порт 5173.</li>
+<li><code>OAUTH_FRONTEND_REDIRECT_URI=http://localhost:8090/oauth2/callback</code> — иначе Google-вход вернёт браузер на чужой адрес.</li>
+<li><code>GOOGLE_CLIENT_ID</code> и <code>GOOGLE_CLIENT_SECRET</code> — если пусты, кнопка «Продолжить с Google» вернёт ошибку <code>OAUTH_NOT_CONFIGURED</code> (это штатное поведение).</li>
+<li><code>JWT_SECRET</code> — общий для шлюза и всех сервисов; не короче 32 байт.</li>
+</ul>
+<hr />
+<h2 id="1">1. Как проходит запрос</h2>
+<h3 id="11">1.1. Общая цепочка</h3>
+<pre><code class="language-text">Браузер
+  └─&gt; фронтенд :8090 (Spring MVC, сессия, Thymeleaf)
+        └─&gt; BackendClient (RestClient)
+              └─&gt; nginx-edge :8081
+                    ├─ /api/v1/music/**  ──&gt; music-service (напрямую, минуя шлюз)
+                    └─ всё остальное    ──&gt; api-gateway :8081 (реплики)
+                                              └─&gt; auth / user / playlist / music
+                                                    └─&gt; PostgreSQL, Redis, MinIO, Kafka
+</code></pre>
+<p>Ключевой принцип: <strong>браузер общается только с фронтендом</strong>. Токены лежат в серверной HTTP-сессии и в браузер не попадают; в браузере только cookie сессии.</p>
+<h3 id="12-nginx">1.2. Маршрутизация nginx</h3>
+<p>Файл: <code>deploy/nginx/nginx.conf</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Путь</th>
+<th>Куда идёт</th>
+<th>Особенность</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/v1/music</code> и <code>/api/v1/music/**</code></td>
+<td><code>music-service</code> и <code>music-service-2</code></td>
+<td>чтение каталога и загрузка идут напрямую; шлюз не участвует</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td><code>api-gateway</code>, <code>api-gateway-2</code>, <code>api-gateway-3</code></td>
+<td><code>least_conn</code>, keepalive</td>
+</tr>
+</tbody>
+</table>
+<p>Важно: при прямом заходе в music-service нет заголовков <code>X-User-*</code>, поэтому <code>HeaderAuthenticationFilter</code> в music-service <strong>сам проверяет Bearer JWT</strong> тем же секретом (<code>jwt.secret</code>). Отзыв токена (чёрный список) при этом не проверяется — он живёт только на шлюзе. Учтите это при проектировании ограничений.</p>
+<h3 id="13">1.3. Маршруты шлюза</h3>
+<p>Файл: <code>api-gateway/src/main/java/org/example/simu/gateway/config/GatewayConfig.java</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Путь</th>
+<th>Сервис</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/api/v1/auth/**</code></td>
+<td>auth-service</td>
+</tr>
+<tr>
+<td><code>/api/v1/users/**</code></td>
+<td>user-service</td>
+</tr>
+<tr>
+<td><code>/api/v1/playlists/<strong></code> и <code>/api/v1/me/</strong></code></td>
+<td>playlist-service</td>
+</tr>
+<tr>
+<td><code>/api/v1/music/**</code></td>
+<td>music-service (нужен для прямых вызовов и Swagger)</td>
+</tr>
+</tbody>
+</table>
+<p>На каждом маршруте шлюз сначала <strong>удаляет</strong> входящие <code>X-User-Id</code>, <code>X-User-Name</code>, <code>X-User-Roles</code>, <code>X-Internal-Token</code> (защита от подделки), затем запускает <code>AuthenticationFilter</code>, который после проверки JWT записывает доверенные значения обратно.</p>
+<h3 id="14">1.4. Фильтры шлюза</h3>
+<table>
+<thead>
+<tr>
+<th>Фильтр / класс</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RateLimitFilter</code></td>
+<td>fixed-window лимит по IP и пути в Redis: signin 5/мин, signup 5/мин, recovery 3/мин, refresh/logout 30/мин, oauth 10/мин; при превышении 429 и код <code>RATE_LIMIT_EXCEEDED</code></td>
+</tr>
+<tr>
+<td><code>RouterValidator</code></td>
+<td>список открытых путей: signin, signup, refresh, logout, forgot-password, reset-password, verify-email, oauth2/**, actuator</td>
+</tr>
+<tr>
+<td><code>AuthenticationFilter</code></td>
+<td>проверяет подпись и срок JWT, затем <code>TokenBlacklistService.isRevoked(...)</code>, кладёт <code>X-User-*</code></td>
+</tr>
+<tr>
+<td><code>TokenBlacklistService</code></td>
+<td>одним MGET читает три ключа Redis (jti, блокировка пользователя, «выдан до»), положительный ответ «не отозван» кэширует в Caffeine на 1 с</td>
+</tr>
+<tr>
+<td><code>SecurityConfig</code>, <code>CorsConfig</code></td>
+<td>CORS для внешних клиентов (браузеру с серверным UI CORS не нужен)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="15">1.5. Аутентификация внутри сервисов</h3>
+<ul>
+<li>В каждом сервисе есть <code>HeaderAuthenticationFilter</code>: он берёт идентичность из <code>X-User-*</code>, а если заголовков нет — проверяет Bearer JWT сам.</li>
+<li><code>CurrentUserResolver</code> в playlist/user-service достаёт <code>userId</code> из заголовка/атрибута запроса. <strong>Из тела запроса userId никогда не берётся</strong> — иначе это был бы IDOR.</li>
+<li><code>/api/v1/internal/**</code> защищён отдельным ключом <code>X-Internal-Token</code> (сравнение за постоянное время). Шлюз такие пути наружу не маршрутизирует, а входящий заголовок удаляет.</li>
+</ul>
+<h3 id="16">1.6. Сессия фронтенда и обновление токенов</h3>
+<p>Файлы: <code>session/SessionAuthStore.java</code>, <code>api/BackendClient.java</code>, <code>session/SessionAuth.java</code>.</p>
+<ul>
+<li>После входа/регистрации/Google фронтенд кладёт <code>accessToken</code>, <code>refreshToken</code>, имя пользователя и время истечения в <code>HttpSession</code>.</li>
+<li>Перед каждым вызовом <code>refreshIfExpiring()</code>: если до истечения access-токена меньше 30 секунд — <code>POST /api/v1/auth/refresh</code>, пара заменяется.</li>
+<li>Если бэкенд ответил 401, <code>BackendClient.call</code> делает <code>refresh()</code> и повторяет запрос <strong>один раз</strong>. Если обновить не удалось — сессия очищается.</li>
+<li>Выйти из сессии можно только через <code>POST /logout</code> (CSRF-защиты в приложении нет, но метод меняет состояние — учитывайте это).</li>
+</ul>
+<h3 id="17">1.7. Ошибки</h3>
+<ul>
+<li>Сервисы возвращают <code>{ "message": "...", "errorCode": "..." }</code>.</li>
+<li>Фронтенд в <code>Messages.java</code> переводит <code>errorCode</code> в человекочитаемую строку из <code>messages_ru.properties</code> / <code>messages_en.properties</code>; если код неизвестен, показывается сообщение бэкенда или общий текст.</li>
+<li><code>GlobalControllerAdvice</code>: ошибка при GET → страница <code>error-page</code>; при POST → flash-ошибка и редирект назад.</li>
+</ul>
+<hr />
+<h2 id="2">2. Карта фич</h2>
+<table>
+<thead>
+<tr>
+<th>Фича</th>
+<th>Где на фронте</th>
+<th>Основной код бэкенда</th>
+<th>Раздел</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Регистрация</td>
+<td>лендинг → «Создать аккаунт», форма <code>/signup</code></td>
+<td>SecurityController, UserService, AccountService, TokenService, PlaylistClient</td>
+<td><a href="#f-registration">3.1</a></td>
+</tr>
+<tr>
+<td>Подтверждение e-mail</td>
+<td>ссылка из письма → <code>/verify-email</code></td>
+<td>AccountController, AccountService</td>
+<td><a href="#f-verify">3.2</a></td>
+</tr>
+<tr>
+<td>Вход по паролю</td>
+<td>форма <code>/signin</code></td>
+<td>SecurityController, AuthenticationManager, TokenService</td>
+<td><a href="#f-signin">3.3</a></td>
+</tr>
+<tr>
+<td>Выход</td>
+<td>кнопка в сайдбаре → <code>POST /logout</code></td>
+<td>TokenController, TokenService (blacklist)</td>
+<td><a href="#f-logout">3.4</a></td>
+</tr>
+<tr>
+<td>Автопродление токенов</td>
+<td>невидимо, <code>BackendClient</code></td>
+<td>TokenController <code>/refresh</code></td>
+<td><a href="#f-refresh">3.5</a></td>
+</tr>
+<tr>
+<td>Восстановление пароля</td>
+<td><code>/forgot-password</code>, <code>/reset-password</code></td>
+<td>AccountController, AccountService, EmailService</td>
+<td><a href="#f-recovery">3.6</a></td>
+</tr>
+<tr>
+<td>Вход через Google</td>
+<td>кнопка «Продолжить с Google»</td>
+<td>OAuth2Controller, Pkce, ExternalLoginService, LoginTicketStore</td>
+<td><a href="#f-oauth">3.7</a></td>
+</tr>
+<tr>
+<td>Библиотека/каталог</td>
+<td><code>/home</code></td>
+<td>MusicController, MusicService (keyset + кэш)</td>
+<td><a href="#f-library">3.8</a></td>
+</tr>
+<tr>
+<td>Поиск</td>
+<td>поле на <code>/home</code> (JS-фильтр)</td>
+<td>MusicController <code>/search</code> (UI не вызывает)</td>
+<td><a href="#f-search">3.9</a></td>
+</tr>
+<tr>
+<td>Загрузка трека</td>
+<td><code>/upload</code></td>
+<td>MusicController, S3Service, MusicService</td>
+<td><a href="#f-upload">3.10</a></td>
+</tr>
+<tr>
+<td>Страница трека / удаление</td>
+<td><code>/music/{id}</code>, формы delete</td>
+<td>MusicController, MusicService (soft delete)</td>
+<td><a href="#f-track">3.11</a></td>
+</tr>
+<tr>
+<td>Плеер</td>
+<td>кнопки ▶ на карточках, <code>app.js</code></td>
+<td>— (чистый JS)</td>
+<td><a href="#f-player">3.12</a></td>
+</tr>
+<tr>
+<td>Плейлисты</td>
+<td><code>/playlists</code>, <code>/playlists/{id}</code></td>
+<td>PlaylistService, MyPlaylistsController, PlaylistController, MusicServiceClient</td>
+<td><a href="#f-playlists">3.13</a></td>
+</tr>
+<tr>
+<td>Профиль</td>
+<td><code>/profile</code></td>
+<td>Auth <code>/me</code>, UserController, UserProfileService</td>
+<td><a href="#f-profile">3.14</a></td>
+</tr>
+<tr>
+<td>Удаление аккаунта</td>
+<td>кнопка в профиле</td>
+<td>UserController, Auth internal, события UserDeleted</td>
+<td><a href="#f-delete-account">3.15</a></td>
+</tr>
+<tr>
+<td>Локализация RU/EN</td>
+<td>переключатель в шапке</td>
+<td>— (фронтенд: MessageSource + messages_*.properties)</td>
+<td><a href="#f-i18n">3.16</a></td>
+</tr>
+<tr>
+<td>Только на бэкенде</td>
+<td>—</td>
+<td>роли, идемпотентность, аудит, outbox, кэши, метрики</td>
+<td><a href="#backend-only">4</a></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3">3. Фичи по шагам</h2>
+<p>Формат каждого раздела: <strong>сценарий → цепочка вызовов → где смотреть → нюансы → как проверить</strong>.</p>
+<p><a id="f-registration"></a></p>
+<h3 id="31">3.1. Регистрация</h3>
+<p><strong>Сценарий.</strong> На лендинге нажать «Создать аккаунт» → форма <code>/signup</code> → заполнить username, e-mail, пароль → «Зарегистрироваться» → попасть в <code>/home</code> уже авторизованным.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>templates/index.html</code> — ссылка «Создать аккаунт» ведёт на <code>/signup</code>; форма в <code>templates/auth/signup.html</code> делает <code>POST /signup</code> с полями username/email/password. HTML-атрибуты задают ограничения: username 2–20 символов, пароль от 6 с заглавной буквой и цифрой.</li>
+<li><code>web/AuthController.java → signup(...)</code> — принимает форму, вызывает <code>authApi.signup(username, email, password)</code>.</li>
+<li><code>api/AuthApi.java → signup</code> → <code>BackendClient.postPublic("/api/v1/auth/signup", SignupRequest)</code> — запрос без токена.</li>
+<li>nginx (<code>location /</code>) → <code>api-gateway</code>. <code>RateLimitFilter</code>: лимит 5 регистраций в минуту с IP. <code>RouterValidator</code> считает путь открытым, проверки JWT нет.</li>
+<li><code>auth-service: SecurityController.signup(...)</code>:
+   - проверяет занятость username и e-mail → при конфликте 400 <code>USER_ALREADY_EXISTS</code>;
+   - <code>passwordEncoder.encode</code> (BCrypt) и <code>UserService.createUser(...)</code> — сохраняет пользователя и <strong>в той же транзакции</strong> пишет событие <code>UserRegistered</code> через <code>OutboxWriter</code> (<code>Propagation.MANDATORY</code>, таблица <code>outbox_events</code>);
+   - <code>AccountService.requestEmailVerification(user)</code> — создаёт одноразовый токен (в БД только SHA-256-хэш, TTL 24 часа) и отправляет письмо через <code>EmailService</code> (в локальном стеке — MailHog);
+   - <code>PlaylistClient.createDefaultPlaylist(userId)</code> — внутренний вызов <code>POST /api/v1/internal/users/{userId}/default-playlist</code> с ключом <code>X-Internal-Token</code>; playlist-service создаёт плейлист «Favorites». Вызов <strong>нефатальный</strong>: недоступность playlist-service не ломает регистрацию (ошибка только в лог);
+   - <code>TokenService.issue(user, ip, userAgent)</code> — access JWT (1 час) + refresh-токен (30 дней, в базе хэш, привязан к family id);
+   - <code>LoginAuditService.record(...)</code> — запись в <code>login_audit</code>;
+   - ответ 201: <code>token</code>, <code>refreshToken</code>, <code>expiresIn</code>, <code>refreshExpiresIn</code>, <code>userId</code>.</li>
+<li>Фронт: <code>AuthController.store(...)</code> кладёт пару токенов в сессию, flash «Аккаунт создан…», редирект на <code>/home</code>.</li>
+<li>Асинхронно: <code>OutboxPublisher</code> (планировщик раз в секунду) забирает неопубликованные строки, отправляет в Kafka-топик <code>simu.user.events</code> (ключ — <code>userId</code>, заголовок <code>eventType=UserRegistered</code>), помечает published. <code>user-service: UserEventsConsumer</code> создаёт строку профиля (проекция). Если событие не дошло, профиль создастся лениво при первом <code>GET /api/v1/users</code> — <code>UserProfileService</code> сходит в auth-service по внутреннему API и сохранит проекцию.</li>
+</ol>
+<p><strong>Где смотреть</strong></p>
+<table>
+<thead>
+<tr>
+<th>Шаг</th>
+<th>Файл</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Форма</td>
+<td><code>templates/auth/signup.html</code></td>
+</tr>
+<tr>
+<td>Контроллер фронта</td>
+<td><code>web/AuthController.java</code></td>
+</tr>
+<tr>
+<td>Клиент API</td>
+<td><code>api/AuthApi.java</code>, <code>api/BackendClient.java</code></td>
+</tr>
+<tr>
+<td>Контроллер регистрации</td>
+<td><code>auth-service/.../controller/SecurityController.java</code></td>
+</tr>
+<tr>
+<td>Пользователь + outbox</td>
+<td><code>auth-service/.../service/UserService.java</code>, <code>OutboxWriter.java</code></td>
+</tr>
+<tr>
+<td>Письмо и токен</td>
+<td><code>auth-service/.../service/AccountService.java</code>, <code>EmailService.java</code></td>
+</tr>
+<tr>
+<td>Токены</td>
+<td><code>auth-service/.../service/TokenService.java</code></td>
+</tr>
+<tr>
+<td>События</td>
+<td><code>auth-service/.../service/OutboxWriter.java</code>, <code>kafka/OutboxPublisher.java</code>, <code>user-service/.../kafka/UserEventsConsumer.java</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Нюансы</strong></p>
+<ul>
+<li>Подтверждение e-mail на регистрации <strong>не обязательно</strong>: сервер сразу выдаёт токены, а вход по паролю не проверяет <code>emailVerified</code>. Флаг влияет на отображение в профиле и на вход через Google (там <code>EmailNotVerifiedException</code>). Это осознанная (пока) упрощённая схема — не считайте письмо обязательным шагом.</li>
+<li>Создание «Favorites» синхронное и может не успеть, если playlist-service лежит; тогда при первом заходе в <code>/playlists</code> пользователь увидит пустой список — плейлист не появится задним числом.</li>
+<li>Пароль хэшируется BCrypt; в логах и ответах пароль не появляется.</li>
+</ul>
+<p><strong>Как проверить</strong></p>
+<ol>
+<li>UI: регистрация → вы в <code>/home</code>, в сайдбаре имя, в <code>/playlists</code> виден «Favorites», в MailHog письмо «Welcome to SiMu!».</li>
+<li>API:</li>
+</ol>
+<pre><code class="language-bash">curl -i -X POST http://localhost:8081/api/v1/auth/signup \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;alice&quot;,&quot;email&quot;:&quot;alice@example.com&quot;,&quot;password&quot;:&quot;Password1&quot;}'
+</code></pre>
+<p>Ожидается 201 и JSON с token/refreshToken. Повторный тот же запрос — 400 <code>USER_ALREADY_EXISTS</code>. Пятый-шестой запрос подряд с одного IP — 429 <code>RATE_LIMIT_EXCEEDED</code>.
+3. БД: <code>auth-db</code>, таблица <code>users</code> и <code>outbox_events</code>; через пару секунд событие уехало и появилось в <code>user-db</code> (проекция).</p>
+<p><a id="f-verify"></a></p>
+<h3 id="32-e-mail">3.2. Подтверждение e-mail</h3>
+<p><strong>Сценарий.</strong> Пользователь открывает письмо в MailHog, переходит по ссылке «Confirm your e-mail address» → фронт <code>GET /verify-email?token=...</code> → backend помечает e-mail подтверждённым.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>EmailService.sendVerification</code> собирает ссылку <code>APP_PUBLIC_URL + "/verify-email?token=" + token</code>. В локальной среде <code>APP_PUBLIC_URL</code> должен быть <code>http://localhost:8090</code>.</li>
+<li><code>web/AuthController.verifyEmail(token)</code> → <code>AuthApi.verifyEmail</code> → <code>POST /api/v1/auth/verify-email</code> (публичный путь).</li>
+<li><code>auth-service: AccountController.verifyEmail</code> → <code>AccountService.verifyEmail</code>: ищет токен по SHA-256-хэшу, проверяет тип <code>VERIFY_EMAIL</code>, срок и признак использования, помечает использованным, ставит <code>emailVerified = true</code>, сбрасывает кэш каталога пользователей.</li>
+<li>Ответ → фронт: flash «E-mail подтверждён» и редирект в <code>/profile</code> (если залогинен) или <code>/signin</code>.</li>
+</ol>
+<p><strong>Как проверить.</strong> MailHog → ссылка → в профиле у e-mail статус «подтверждён» (зелёный). Повторный переход по той же ссылке даст ошибку «ссылка недействительна или устарела». Без <code>APP_PUBLIC_URL=http://localhost:8090</code> ссылка уведёт на порт 5173.</p>
+<p><a id="f-signin"></a></p>
+<h3 id="33">3.3. Вход по паролю</h3>
+<p><strong>Сценарий.</strong> Форма <code>/signin</code> → username/password → «Войти» → сессия → <code>/home</code>.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>templates/auth/signin.html</code> → <code>POST /signin</code> → <code>AuthController.signin</code> → <code>AuthApi.signin</code> → <code>POST /api/v1/auth/signin</code> (публичный).</li>
+<li>Шлюз: лимит 5 попыток в минуту с IP.</li>
+<li><code>SecurityController.signin</code>: <code>AuthenticationManager.authenticate(...)</code> поднимает пользователя через <code>UserDetailsService</code> (<code>UserService.loadUserByUsername</code>) и сверяет BCrypt. При ошибке — 401 <code>INVALID_CREDENTIALS</code> и запись в аудит с <code>success=false</code>.</li>
+<li>Успех: <code>TokenService.issue</code>, запись аудита <code>success=true</code>, ответ с парой токенов.</li>
+<li>Фронт кладёт токены в сессию, flash «С возвращением, …», редирект на <code>/home</code>.</li>
+</ol>
+<p><strong>Нюансы.</strong> Удалённый аккаунт не находится (мягкое удаление исключает его из запросов). Неподтверждённый e-mail вход не блокирует. Лимит на вход — по IP, поэтому за одним NAT все пользователи делят 5 попыток в минуту.</p>
+<p><strong>Как проверить</strong></p>
+<pre><code class="language-bash">curl -i -X POST http://localhost:8081/api/v1/auth/signin \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;alice&quot;,&quot;password&quot;:&quot;Password1&quot;}'
+</code></pre>
+<p>200 с токенами; с неверным паролем — 401 <code>INVALID_CREDENTIALS</code>. В <code>auth-db</code> таблица <code>login_audit</code> получает обе записи.</p>
+<p><a id="f-logout"></a></p>
+<h3 id="34">3.4. Выход</h3>
+<p><strong>Сценарий.</strong> Кнопка «Выйти» в сайдбаре → <code>POST /logout</code> → редирект на лендинг.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>fragments/layout.html</code> (sidebar) — форма <code>POST /logout</code>.</li>
+<li><code>AuthController.logout</code> → <code>AuthApi.logout(refreshToken)</code> → <code>POST /api/v1/auth/logout</code> (публичный, лимит 30/мин).</li>
+<li><code>TokenController.logout</code> → <code>TokenService.logout</code>: отзывает предъявленный refresh-токен и кладёт <code>jti</code> access-токена в Redis-чёрный список с TTL до его истечения (<code>auth:revoked:{jti}</code>).</li>
+<li>Шлюз на каждом защищённом запросе видит jti в списке и отвечает 401.</li>
+<li>Фронт очищает сессию <strong>в любом случае</strong> (даже если бэкенд недоступен) и показывает flash.</li>
+</ol>
+<p><strong>Нюанс.</strong> Прямые запросы в music-service (через nginx) обходят шлюз и не проверяют чёрный список — после выхода старый access-токен ещё может читать каталог до истечения часа. Это следствие «быстрого» маршрута каталога.</p>
+<p><a id="f-refresh"></a></p>
+<h3 id="35">3.5. Автопродление токенов (незаметная фича)</h3>
+<p><strong>Сценарий.</strong> Пользователь долго сидит в интерфейсе; через час access-токен истекает, но страницы продолжают работать.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li>Перед любым вызовом бэкенда <code>BackendClient.call</code> вызывает <code>SessionAuthStore.refreshIfExpiring()</code>. Если до истечения меньше 30 секунд — <code>POST /api/v1/auth/refresh</code> напрямую через RestClient.</li>
+<li>Если запрос всё же получил 401, <code>BackendClient.call</code> вызывает <code>refresh()</code> и повторяет запрос один раз.</li>
+<li><code>TokenController.refresh</code> → <code>TokenService.rotate</code>: находит refresh по хэшу; если токен уже отозван — <strong>отзывает всё семейство</strong> и отвечает 401 <code>INVALID_REFRESH_TOKEN</code> (сигнал кражи/гонки); если истёк — 401; иначе помечает старый использованным, выпускает новый в том же семействе и возвращает новую пару.</li>
+<li>Фронт сохраняет новую пару. При неудаче — очищает сессию.</li>
+</ol>
+<p><strong>Что видит пользователь при сбое.</strong> Текущий запрос падает: GET → страница ошибки, POST → возврат на прежнюю страницу с ошибкой. Следующий заход на защищённую страницу уводит на <code>/signin</code>.</p>
+<p><strong>Как проверить.</strong> Подождать истечения (или уменьшить <code>JWT_ACCESS_EXPIRATION_MS</code> в <code>.env</code>), обновить страницу — в <code>auth-db</code> появится новая строка в <code>refresh_tokens</code>, старая помечена revoked. Повторить старый refresh через curl — 401 и отзыв семейства.</p>
+<p><a id="f-recovery"></a></p>
+<h3 id="36">3.6. Восстановление пароля</h3>
+<p><strong>Сценарий.</strong> «Забыли пароль?» → e-mail → письмо → ссылка → форма нового пароля → вход с новым паролем.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>/forgot-password</code> → <code>AuthApi.forgotPassword</code> → <code>POST /api/v1/auth/forgot-password</code> (публичный, лимит 3/мин).</li>
+<li><code>AccountService.requestPasswordReset</code>: если адрес не найден — <strong>всё равно успех</strong> (нельзя раскрывать, зарегистрирован ли e-mail); если найден — токен <code>RESET_PASSWORD</code> (TTL 30 минут) и письмо.</li>
+<li>Ссылка <code>APP_PUBLIC_URL + /reset-password?token=...</code> → фронт показывает форму; токен уходит скрытым полем.</li>
+<li><code>POST /api/v1/auth/reset-password</code> → <code>AccountService.resetPassword</code>: проверяет и гасит токен, меняет BCrypt-хэш, вызывает <code>TokenService.revokeAllForUser</code> — все refresh-сессии отозваны.</li>
+<li>Фронт очищает сессию и отправляет на <code>/signin</code> с сообщением.</li>
+</ol>
+<p><strong>Нюанс.</strong> Ответ на запрос сброса не зависит от существования адреса; письма при этом может не быть. Истёкший/использованный токен даёт <code>INVALID_TOKEN</code>.</p>
+<p><strong>Как проверить.</strong> MailHog → ссылка → новый пароль → старый пароль больше не работает, старые refresh-токены отозваны.</p>
+<p><a id="f-oauth"></a></p>
+<h3 id="37-google">3.7. Вход через Google</h3>
+<p><strong>Сценарий.</strong> Кнопка «Продолжить с Google» → Google consent → возврат → вы в <code>/home</code>.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li>Фронт <code>OAuthController</code>: <code>GET /oauth2/google</code> делает 302 на <code>BACKEND_URL + /api/v1/auth/oauth2/google</code> (браузер идёт в шлюз напрямую).</li>
+<li><code>auth-service: OAuth2Controller.start</code> генерирует <code>state</code>, <code>nonce</code>, PKCE <code>verifier</code>; сохраняет <code>OAuthFlow</code> в Redis (ключ — <code>flowId</code>), ставит HttpOnly cookie <code>oauth_flow</code> и редиректит на Google с <code>code_challenge=S256(verifier)</code>.</li>
+<li>Google редиректит на <code>GET /api/v1/auth/oauth2/google/callback?code&amp;state</code>. Сервис: берёт flow по cookie и <strong>сразу удаляет</strong> его (одноразовость), сверяет state за постоянное время, проверяет TTL 10 минут, меняет <code>code</code> + <code>verifier</code> на id_token у Google, проверяет подпись и <code>nonce</code>.</li>
+<li><code>ExternalLoginService.findOrCreate</code> связывает <code>(provider, subject)</code> с локальным пользователем; для нового пользователя создаётся запись без пароля с <code>emailVerified=true</code> и событием <code>UserRegistered</code> в outbox. Если Google не подтвердил e-mail — <code>OAUTH_EMAIL_NOT_VERIFIED</code>.</li>
+<li>Вместо пары токенов сервис выдаёт <strong>одноразовый ticket</strong> в Redis и редиректит браузер на <code>OAUTH_FRONTEND_REDIRECT_URI?ticket=...</code> (по умолчанию в коде — <code>http://localhost:5173/oauth/callback</code>, поэтому для текущего фронта задайте <code>http://localhost:8090/oauth2/callback</code>).</li>
+<li>Фронт <code>/oauth2/callback</code> → <code>AuthApi.exchangeTicket</code> → <code>POST /api/v1/auth/oauth2/exchange</code> (публичный, лимит 10/мин) → <code>OAuth2Controller.exchange</code> гасит ticket и выпускает пару токенов.</li>
+<li>Фронт сохраняет сессию, запрашивает <code>/api/v1/auth/me</code> за username и уходит на <code>/home</code>.</li>
+</ol>
+<p><strong>Нюансы.</strong> Если <code>GOOGLE_CLIENT_ID/SECRET</code> не заданы — <code>OAUTH_NOT_CONFIGURED</code>. Токены Google в браузер не попадают. Одна и та же Google-почта, уже занятая обычным аккаунтом: связывание идёт по e-mail/идентичности в <code>ExternalLoginService</code> — смотрите этот класс, если меняете правила.</p>
+<p><strong>Как проверить.</strong> Нужны реальные Google-креды и <code>GOOGLE_REDIRECT_URI=http://localhost:8081/api/v1/auth/oauth2/google/callback</code> в консоли Google. Без них кнопка вернёт <code>OAUTH_NOT_CONFIGURED</code> — это нормально.</p>
+<p><a id="f-library"></a></p>
+<h3 id="38-home">3.8. Библиотека (каталог) на /home</h3>
+<p><strong>Сценарий.</strong> После входа открывается <code>/home</code>: список треков, поиск, кнопка загрузки, сайдбар с плейлистами.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>HomeController.library</code>: если сессии нет — редирект на <code>/signin</code>. Затем два вызова:
+   - <code>musicApi.list()</code> → <code>GET /api/v1/music?limit=100</code>. Этот запрос nginx отправляет <strong>напрямую</strong> в music-service, минуя шлюз. Заголовков <code>X-User-*</code> нет, поэтому <code>HeaderAuthenticationFilter</code> music-service сам проверяет Bearer JWT (подпись, срок, роли) и создаёт контекст безопасности;
+   - <code>userApi.myPlaylists()</code> → <code>GET /api/v1/me/playlists</code> → nginx → шлюз → playlist-service; шлюз проверяет JWT и передаёт <code>X-User-Id</code>, по нему сервис выбирает плейлисты.</li>
+<li><code>MusicController.getAllMusic(cursor, limit)</code> → <code>MusicService.getPage</code>. Ключ кэша <code>cursor:limit</code>, TTL 30 секунд; выборка keyset (<code>findPage</code>), <code>Slice</code> превращается в <code>PageResponse(items, nextCursor, hasMore)</code>.</li>
+<li>Фронт <code>MusicApi.list()</code> берёт только <code>items</code> (одна страница до 100 треков), <code>UserApi.myPlaylists()</code> — список плейлистов; модель уходит в <code>templates/home.html</code>.</li>
+</ol>
+<p><strong>Нюансы</strong></p>
+<ul>
+<li>Каталог <strong>общий</strong>: у трека нет владельца (поля <code>userId</code> нет), любой USER видит и может удалить любой трек. «Библиотека» в UI — это весь каталог, а не личная подборка.</li>
+<li>Фронт не использует пагинацию: <code>limit=100</code> и всё. Keyset-курсор доступен только API-клиентам.</li>
+<li>Карточки треков содержат <code>data-src</code> (публичный URL из MinIO), <code>data-search</code> (name + artist), кнопку play и форму удаления.</li>
+</ul>
+<p><a id="f-search"></a></p>
+<h3 id="39">3.9. Поиск</h3>
+<p><strong>Сценарий.</strong> Ввести строку в поле «Поиск…» — карточки на странице фильтруются без перезагрузки.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>templates/home.html</code>: <code>input#search</code>; карточки имеют <code>data-search="name artist"</code>; блок <code>#no-results</code>.</li>
+<li><code>static/js/app.js</code>: на <code>input</code> считает совпадения по <code>dataset.search</code> и скрывает/показывает карточки. Сетевого запроса нет.</li>
+</ol>
+<p><strong>Фича, которой нет на фронте.</strong> Бэкенд умеет искать на сервере: <code>GET /api/v1/music/search?q=...&amp;cursor=...&amp;limit=...</code> (минимум 2 символа, иначе 400; <code>MusicService.search</code> кэшируется, запрос keyset). На фронте метод <code>MusicApi.search</code> объявлен, но нигде не вызывается. Итог: UI ищет только среди 100 загруженных карточек, а серверный поиск по всей таблице доступен лишь через API.</p>
+<p><strong>Как проверить</strong></p>
+<pre><code class="language-bash">TOKEN=...   # access-токен из ответа signin
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; &quot;http://localhost:8081/api/v1/music/search?q=mid&amp;limit=5&quot;
+</code></pre>
+<p>(search тоже идёт через nginx напрямую в music-service).</p>
+<p><a id="f-upload"></a></p>
+<h3 id="310">3.10. Загрузка трека</h3>
+<p><strong>Сценарий.</strong> «Загрузить трек» → форма <code>/upload</code> (название, исполнитель, файл) → после загрузки открывается страница трека.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>templates/upload.html</code> → <code>POST /upload</code> (multipart). Фронт ограничивает файл 20 МБ (<code>spring.servlet.multipart.max-file-size</code>).</li>
+<li><code>HomeController.upload</code>: проверяет сессию и что файл не пустой; <code>MusicApi.upload</code> собирает multipart из двух частей: <code>file</code> и JSON-часть <code>music</code> (<code>{name, artist}</code>, DTO <code>MusicUploadDTO</code>), и шлёт <code>POST /api/v1/music</code>.</li>
+<li>nginx отправляет запрос в music-service (маршрут «напрямую»), JWT проверяется в самом сервисе.</li>
+<li><code>MusicController.uploadMusic(@RequestPart file, @RequestPart music)</code>:
+   - проверяет пустой файл/имя, берёт расширение из имени файла;
+   - ключ в S3: <code>name_artist_UUID.расширение</code>;
+   - пишет файл во временный файл, <code>S3Service.uploadFile</code> кладёт объект в бакет и возвращает публичный URL (<code>S3_PUBLIC_URL/бакет/ключ</code>);
+   - <code>MusicService.saveMusic</code> сохраняет метаданные и сбрасывает кэши каталога и поиска (все записи);
+   - ответ 201 + <code>Location: /api/v1/music/{id}</code>; временный файл удаляется в <code>finally</code>.</li>
+<li>Фронт: flash «Трек … загружен», редирект на <code>/music/{id}</code>.</li>
+<li>Ошибки: пустой файл/ошибка S3/IO → 400 <code>FILE_PROCESSING_ERROR</code>.</li>
+</ol>
+<p><strong>Нюансы и ограничения</strong></p>
+<ul>
+<li>Загрузка идёт мимо шлюза, поэтому лимиты частоты шлюза на неё не распространяются.</li>
+<li>В <code>deploy/nginx/nginx.conf</code> <strong>не задан</strong> <code>client_max_body_size</code>: по умолчанию nginx пропускает тело до 1 МБ. Трек больше 1 МБ через nginx получит 413, хотя фронт и Spring допускают 20 МБ. Для локальной проверки используйте файл &lt; 1 МБ либо добавьте <code>client_max_body_size 20m;</code> в <code>server</code>.</li>
+<li>Проверяется только непустота файла и наличие расширения; содержимое (что это аудио) не валидируется.</li>
+<li>Владельца у трека нет; удалить его может любой USER.</li>
+<li>Аудио отдаётся по публичному URL бакета (без подписи) — ссылка доступна без токена.</li>
+</ul>
+<p><strong>Как проверить.</strong> Загрузить маленький файл → объект в MinIO Console, запись в <code>music-db</code>, трек в <code>/home</code> и на странице трека.</p>
+<p><a id="f-track"></a></p>
+<h3 id="311">3.11. Страница трека и удаление</h3>
+<p><strong>Сценарий.</strong> «Подробнее» на карточке → <code>/music/{id}</code>: проигрыватель, кнопка удаления, добавление в плейлист.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>HomeController.track(id)</code>: <code>GET /api/v1/music/{id}</code> (напрямую в music-service) + <code>GET /api/v1/music?limit=100</code> + <code>GET /api/v1/me/playlists</code> (через шлюз).</li>
+<li>Удаление: форма <code>POST /music/{id}/delete</code> → <code>HomeController.delete</code> → <code>MusicApi.delete</code> → <code>DELETE /api/v1/music/{id}</code> → <code>MusicController.deleteMusic</code> → <code>MusicService.deleteMusic</code>: мягкое удаление (<code>markDeleted</code>, поле <code>deleted_at</code>), сброс кэшей каталога/поиска. S3-объект и ссылки плейлистов не трогаются.</li>
+<li>Ответ 204 → фронт flash «Трек удалён» → редирект на <code>/home</code>.</li>
+</ol>
+<p><strong>Нюансы.</strong> <code>@SQLRestriction("deleted_at is null")</code> скрывает удалённый трек из всех запросов. В плейлистах остаются его id; при отображении фронт отбрасывает неизвестные (см. 3.13). Вернуть трек можно только вручную в БД. Владелец не проверяется — доступ на удаление у любого USER.</p>
+<p><a id="f-player"></a></p>
+<h3 id="312">3.12. Плеер в браузере</h3>
+<p><strong>Сценарий.</strong> Кнопка ▶ на карточке/странице трека — звук играет, внизу появляется название и исполнитель.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li>Внизу всех страниц — фрагмент <code>fragments/layout.html :: player</code>: тег <code>&lt;audio id="player"&gt;</code> и подписи.</li>
+<li><code>static/js/app.js</code>: клик по <code>.play-btn</code> берёт <code>data-src</code> (публичный URL объекта), ставит в <code>player.src</code>, вызывает <code>play()</code>, обновляет <code>#player-title</code> и <code>#player-subtitle</code>.</li>
+</ol>
+<p><strong>Нюансы.</strong> Бэкенд в воспроизведении не участвует; CORS для audio не нужен. Если удалить объект из MinIO или остановить MinIO — плеер перестанет играть, страница ошибки не появится. Публичный URL = <code>S3_PUBLIC_URL/бакет/ключ</code> (для compose — <code>http://localhost:9000</code>, доступ с машины пользователя).</p>
+<p><a id="f-playlists"></a></p>
+<h3 id="313">3.13. Плейлисты</h3>
+<p><strong>Сценарий.</strong> Сайдбар «Плейлисты» → список; создать новый; открыть; добавить/удалить трек; удалить плейлист.</p>
+<p><strong>Список</strong></p>
+<ul>
+<li><code>GET /playlists</code> → <code>UserApi.myPlaylists()</code> → <code>GET /api/v1/me/playlists</code> (шлюз → playlist-service). <code>MyPlaylistsController.getMyPlaylists</code> берёт <code>userId</code> из заголовка шлюза, <code>PlaylistService.getPlaylistsForUser</code> читает связи <code>user_playlists</code> и плейлисты; результат кэшируется (<code>playlist:library</code>, TTL 30 с).</li>
+<li>Для отображения «N треков» фронт дополнительно грузит <code>GET /api/v1/music?limit=100</code>.</li>
+</ul>
+<p><strong>Создание</strong></p>
+<ol>
+<li>Форма на <code>/playlists</code> → <code>POST /playlists</code> → <code>UserApi.createMyPlaylist(name)</code> → <code>POST /api/v1/me/playlists</code> <code>{name, description}</code>.</li>
+<li><code>MyPlaylistsController.createMyPlaylist</code> → <code>PlaylistService.createPlaylistForUser</code>: сохраняет плейлист и связь <code>user_playlists</code> в одной транзакции, сбрасывает кэш библиотеки, отвечает 201.</li>
+<li>Фронт редиректит на <code>/playlists/{id}</code>.</li>
+</ol>
+<p><strong>Просмотр</strong></p>
+<ul>
+<li><code>GET /playlists/{id}</code> → <code>PlaylistApi.get(id)</code> → <code>GET /api/v1/playlists/{id}</code>.</li>
+<li><code>PlaylistController.getPlaylist</code> вызывает <code>PlaylistService.getPlaylist(id, userId)</code>. <code>requireOwned</code> проверяет, что есть живая связь <code>user_playlists</code>; если нет — <strong>404 PLAYLIST_NOT_FOUND</strong> (не 403: чужой id не должен раскрывать существование).</li>
+<li>Фронт берёт список id треков из ответа и сопоставляет с полной библиотекой (<code>musicApi.list()</code>); незнакомые id (удалённые треки) отфильтровываются.</li>
+</ul>
+<p><strong>Добавление трека</strong></p>
+<ul>
+<li>Два входа: со страницы плейлиста (<code>POST /playlists/{id}/tracks</code>) и со страницы трека (<code>POST /playlists/add-track</code>). Оба вызывают <code>PlaylistApi.addTrack(playlistId, musicId)</code> → <code>POST /api/v1/playlists/{playlistId}/tracks/{musicId}</code>.</li>
+<li><code>PlaylistController.addTrack</code> → <code>PlaylistService.addTrackToPlaylist</code>: проверка владения → поиск плейлиста → <code>MusicServiceClient.getMusic(musicId)</code> (внутренний HTTP <code>GET /api/v1/internal/music/{id}</code> с <code>X-Internal-Token</code>) → если трек уже в плейлисте, возвращается текущее состояние без изменений → иначе <code>addTrack</code> и сохранение; кэш библиотеки сбрасывается.</li>
+<li>Если музыка не найдена: <code>MUSIC_NOT_FOUND</code> (404).</li>
+</ul>
+<p><strong>Удаление плейлиста</strong></p>
+<ul>
+<li><code>POST /playlists/{id}/delete</code> → <code>PlaylistApi.delete</code> → <code>DELETE /api/v1/playlists/{id}</code> → <code>PlaylistService.deletePlaylist</code>: мягко удаляет плейлист и все связи <code>user_playlists</code>, сбрасывает кэш.</li>
+</ul>
+<p><strong>Нюансы</strong></p>
+<ul>
+<li>Событий в Kafka playlist-service <strong>не публикует</strong> (только потребляет <code>UserDeleted</code> от auth). Поэтому «плейлист создан» во внешний мир не сообщается.</li>
+<li><code>Idempotency-Key</code> сервис поддерживает (<code>IdempotencyFilter</code>), но фронтенд этот заголовок не отправляет — защита от двойного создания работает только для API-клиентов.</li>
+<li>Кэш библиотеки TTL 30 секунд + инвалидация по всем изменениям.</li>
+</ul>
+<p><a id="f-profile"></a></p>
+<h3 id="314">3.14. Профиль</h3>
+<p><strong>Сценарий.</strong> «Профиль» → ФИО/username, e-mail, роли, статус подтверждения, дата регистрации, кнопка удаления.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li><code>ProfileController.profile</code> (требует сессию) вызывает:
+   - <code>authApi.me()</code> → <code>GET /api/v1/auth/me</code> (через шлюз, защищён) — <code>AccountController.me</code>: username, email, roles, <code>emailVerified</code>, <code>passwordLoginEnabled</code>, <code>createdAt</code>;
+   - <code>userApi.info()</code> → <code>GET /api/v1/users</code> (через шлюз, user-service) — <code>UserController.getUserInfo</code> → <code>UserProfileService.getProfile(username)</code>: читает проекцию из своей таблицы, а при её отсутствии — фолбэк во внутренний auth API и сохранение проекции (самовосстановление). Ответ сейчас содержит только <code>username</code>.</li>
+<li>Шаблон <code>profile.html</code> показывает данные из <code>MeResponse</code> (не из user-service).</li>
+<li>Удаление аккаунта — отдельная кнопка, см. 3.15.</li>
+</ol>
+<p><strong>Нюансы.</strong> Если Kafka-событие о регистрации ещё не обработано, user-service всё равно ответит за счёт фолбэка. user-service здесь — пример read-проекции; полезные поля профиля (роли, подтверждение) живут в auth-service, поэтому профиль строится по <code>/me</code>.</p>
+<p><a id="f-delete-account"></a></p>
+<h3 id="315">3.15. Удаление аккаунта</h3>
+<p><strong>Сценарий.</strong> Кнопка «Удалить аккаунт» → подтверждение (JS <code>confirm</code>) → аккаунт исчезает, сессия очищается, редирект на лендинг.</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li>Форма <code>POST /profile/delete</code> → <code>ProfileController.deleteAccount</code> → <code>UserApi.deleteAccount()</code> → <code>DELETE /api/v1/users/me</code> (через шлюз).</li>
+<li><code>user-service: UserController.deleteAccount</code>: берёт <code>userId</code> из заголовка/атрибутов, вызывает <code>AuthServiceClient.deleteUser(userId)</code> → внутренний <code>DELETE /api/v1/internal/users/{id}</code> в auth-service.</li>
+<li><code>auth-service: InternalUserController</code> → <code>UserService.deleteUser</code>: мягкое удаление пользователя, запись <code>UserDeleted</code> в outbox, сброс кэша пользователей, <code>TokenService.blockUserTokens(userId)</code> (ключ в Redis, запрещающий токены пользователя).</li>
+<li>user-service затем мягко удаляет свою проекцию профиля и сбрасывает кэш.</li>
+<li>Фронт очищает сессию и показывает flash.</li>
+<li>Асинхронно: <code>OutboxPublisher</code> → <code>simu.user.events</code> → <code>playlist-service: UserEventsConsumer</code> (только <code>UserDeleted</code>) → <code>PlaylistService.softDeleteUserLibrary</code>: мягко удаляет плейлисты и связи пользователя; <code>user-service: UserEventsConsumer</code> применяет событие к проекции (идемпотентно).</li>
+</ol>
+<p><strong>Нюансы.</strong> Токены пользователя перестают приниматься шлюзом сразу (блокировка), а вот прямые запросы в music-service (мимо шлюза) проверяют только подпись и срок — до истечения access-токена удалённый пользователь ещё может читать каталог. Обработчики Kafka ловят исключения и логируют их; при сбое у playlist-service остатки библиотеки придётся дочистить. S3-файлы не удаляются.</p>
+<p><a id="f-i18n"></a></p>
+<h3 id="316-ruen">3.16. Локализация RU/EN</h3>
+<p><strong>Где.</strong> <code>config/AppConfig.java</code> (MessageSource, SessionLocaleResolver, LocaleChangeInterceptor), <code>resources/messages_ru.properties</code>, <code>messages_en.properties</code>, <code>templates/fragments/layout.html</code> (переключатель), <code>api/Messages.java</code> (перевод кодов ошибок).</p>
+<p><strong>Цепочка</strong></p>
+<ol>
+<li>В шапке/сайдбаре/на страницах входа — ссылки <code>?lang=ru</code> и <code>?lang=en</code>. <code>LocaleChangeInterceptor</code> читает параметр <code>lang</code> и сохраняет локаль в сессии (<code>SessionLocaleResolver</code>), по умолчанию — <code>ru</code>.</li>
+<li>Шаблоны используют <code>th:text="#{...}"</code>, <code>th:placeholder</code>, <code>th:title</code>; все подписи, кнопки, заголовки страниц берутся из бандлов. <code>html th:lang</code> меняется вместе с локалью.</li>
+<li>Коды ошибок бэкенда (<code>INVALID_CREDENTIALS</code>, <code>RATE_LIMIT_EXCEEDED</code> и т. д.) переводятся в <code>Messages.humanize</code> по ключу <code>error.&lt;КОД&gt;</code> из тех же бандлов; локаль берётся из текущего запроса.</li>
+</ol>
+<p><strong>Что локализовано не полностью.</strong> Flash-сообщения в контроллерах фронтенда (<code>AuthController</code>, <code>HomeController</code>, <code>PlaylistController</code>, <code>ProfileController</code>, <code>OAuthController</code>) остались зашитыми по-русски. При английском интерфейсе после действий вы увидите русские уведомления. Это известный долг; шаблоны и ошибки API — переведены.</p>
+<p><strong>Как проверить.</strong> Переключить язык в шапке → подписи меняются; вызвать ошибку (неверный пароль) → сообщение на выбранном языке; выполнить действие с flash-уведомлением → оно останется русским.</p>
+<p><a id="backend-only"></a></p>
+<h2 id="4">4. Фичи, которых нет на фронте (бэкенд целиком)</h2>
+<p>Здесь собрано то, что реализовано в сервисах, но не имеет кнопки в интерфейсе. Это хорошие точки для демонстрации API и для доработки UI.</p>
+<h3 id="41-api">4.1. Роли и внутренние API</h3>
+<ul>
+<li>Публичных эндпоинтов управления ролями нет. Роли меняет только внутренний API:
+  <code>PATCH /api/v1/internal/users/{id}/roles</code> с телом <code>{"roles":["USER","ADMIN"]}</code> и заголовком <code>X-Internal-Token</code> на порт auth-service (8082) напрямую.</li>
+<li><code>UserService.updateRoles</code>: нормализует роли, пишет <code>RoleChanged</code> в outbox, сбрасывает кэш, отзывает все refresh-токены и выставляет «токены, выданные до» — старые access-токены перестают приниматься шлюзом.</li>
+<li>Остальные внутренние эндпоинты:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Эндпоинт</th>
+<th>Сервис</th>
+<th>Кто вызывает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/internal/users/{username}</code></td>
+<td>auth</td>
+<td>user-service (фолбэк профиля)</td>
+</tr>
+<tr>
+<td><code>PATCH /api/v1/internal/users/{id}/roles</code></td>
+<td>auth</td>
+<td>вручную/будущий админ-сервис</td>
+</tr>
+<tr>
+<td><code>DELETE /api/v1/internal/users/{id}</code></td>
+<td>auth</td>
+<td>user-service при удалении аккаунта</td>
+</tr>
+<tr>
+<td><code>POST /api/v1/internal/users/{userId}/default-playlist</code></td>
+<td>playlist</td>
+<td>auth при регистрации</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/internal/music/{id}</code></td>
+<td>music</td>
+<td>playlist при добавлении трека</td>
+</tr>
+</tbody>
+</table>
+<p>Пример проверки (значение ключа — <code>INTERNAL_API_KEY</code> из <code>.env</code>, порт сервиса — 8082):</p>
+<pre><code class="language-bash">curl -X PATCH http://localhost:8082/api/v1/internal/users/1/roles \
+  -H &quot;X-Internal-Token: &lt;ключ&gt;&quot; -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;roles&quot;:[&quot;USER&quot;,&quot;ADMIN&quot;]}'
+</code></pre>
+<p>Без заголовка будет 401. Шлюз эти пути не маршрутизирует.</p>
+<h3 id="42">4.2. Аудит входов</h3>
+<p>Таблица <code>login_audit</code> (auth-service) пополняется при регистрации, входе, неудачном входе, OAuth-входе. <code>LoginAuditService.record(...)</code> пишет пользователя/username, флаг успеха, причину, IP, User-Agent, провайдера. Просмотр — SQL-запросом (UI нет).</p>
+<h3 id="43">4.3. Ограничение частоты</h3>
+<p><code>RateLimitFilter</code> на шлюзе: ключ <code>rl:{path}:{ip}:{минута}</code> в Redis, окно фиксированное, <code>INCR</code> + <code>EXPIRE</code> на 2 минуты. Лимиты: signin/signup — 5/мин, recovery (forgot/reset/verify) — 3/мин, refresh/logout — 30/мин, oauth — 10/мин. Значения переопределяются переменными <code>RATE_LIMIT_*</code> в <code>.env</code>. Лимита на каталог нет.</p>
+<h3 id="44">4.4. Идемпотентность</h3>
+<p><code>playlist-service: IdempotencyFilter</code> обрабатывает <code>POST</code> с заголовком <code>Idempotency-Key</code>: первый успешный ответ сохраняется в таблицу <code>idempotency_keys</code> (ключ — заголовок), повтор возвращает сохранённый статус/тело и заголовок <code>Idempotent-Replay: true</code>. <code>IdempotencyCleanup</code> по расписанию чистит старые ключи. Фронтенд ключ не передаёт — проверять через curl:</p>
+<pre><code class="language-bash">curl -i -X POST http://localhost:8081/api/v1/me/playlists \
+  -H &quot;Authorization: Bearer $TOKEN&quot; -H &quot;Content-Type: application/json&quot; \
+  -H &quot;Idempotency-Key: test-123&quot; -d '{&quot;name&quot;:&quot;Demo&quot;}'
+</code></pre>
+<p>Повторите с тем же ключом — второй плейлист не создастся. Ключи привязаны к пользователю и маршруту.</p>
+<h3 id="45-outbox-kafka-dlt">4.5. События: outbox, Kafka, DLT</h3>
+<ul>
+<li>Публикует события <strong>только auth-service</strong>: <code>UserRegistered</code>, <code>UserDeleted</code>, <code>RoleChanged</code> в топик <code>simu.user.events</code> (6 партиций, ключ — <code>userId</code>, тип — в заголовке <code>eventType</code>).</li>
+<li><code>OutboxWriter</code> пишет событие в ту же транзакцию (<code>MANDATORY</code>), поэтому база и событие согласованы. <code>OutboxPublisher</code> раз в секунду забирает неопубликованные строки и отправляет; метрика <code>outbox.unpublished</code> показывает отставание.</li>
+<li>Потребители: <code>user-service</code> (проекция профиля: регистрация, удаление, смена ролей) и <code>playlist-service</code> (только <code>UserDeleted</code> — чистит библиотеку). Обработчики идемпотентны и ловят ошибки, чтобы «ядовитое» сообщение не остановило консьюмер.</li>
+<li>Для ошибок объявлен DLT-топик <code>simu.user.events.DLT</code> и <code>DeadLetterPublishingRecoverer</code> в конфигурации потребителей (см. <code>KafkaErrorConfig</code>).</li>
+<li>Музыка и плейлисты событий не публикуют — в системе только пользовательские события.</li>
+</ul>
+<p>Наглядно: создайте пользователя и посмотрите <code>outbox_events</code>, затем <code>user-db</code> (проекция) и <code>playlist-db</code> (Favorites). Kafka можно смотреть через UI/CLI, если поднят.</p>
+<h3 id="46">4.6. Кэши</h3>
+<table>
+<thead>
+<tr>
+<th>Ключ/кэш</th>
+<th>Где</th>
+<th>TTL</th>
+<th>Инвалидация</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>music:page</code>, <code>music:search</code></td>
+<td>music-service</td>
+<td>30 с</td>
+<td>сброс всех записей при upload/delete</td>
+</tr>
+<tr>
+<td><code>playlist:library</code></td>
+<td>playlist-service</td>
+<td>30 с</td>
+<td>сброс при создании/добавлении/удалении/очистке библиотеки</td>
+</tr>
+<tr>
+<td><code>user:profiles</code></td>
+<td>user-service</td>
+<td>10 мин</td>
+<td>по username при удалении/смене данных</td>
+</tr>
+<tr>
+<td><code>notRevokedCache</code> (Caffeine)</td>
+<td>шлюз</td>
+<td>1 с</td>
+<td>только положительный результат; отозванные не кэшируются</td>
+</tr>
+</tbody>
+</table>
+<h3 id="47-api">4.7. Наблюдаемость и документация API</h3>
+<ul>
+<li>Actuator на каждом сервисе: <code>/actuator/health</code>, <code>/actuator/health/liveness</code>, <code>/actuator/health/readiness</code>, <code>/actuator/prometheus</code>.</li>
+<li>Prometheus (9090) собирает метрики, Grafana (3000) — дашборд <code>simu-overview</code> (provisioning в <code>deploy/monitoring/grafana</code>), Jaeger (16686) — трассировки по OTLP (<code>deploy/monitoring/tracing.env</code>).</li>
+<li>Swagger/OpenAPI (springdoc) доступен на портах самих сервисов (например, <code>http://localhost:8082/swagger-ui.html</code>); через шлюз он не проксируется. Это удобно для ручных вызовов внутренних API.</li>
+</ul>
+<hr />
+<h2 id="5-docker">5. Docker: локальный стенд</h2>
+<p>Файл: <code>docker-compose.yml</code> (корень <code>SiMu-backend</code>). Compose-проект называется <code>simu</code>.</p>
+<h3 id="51">5.1. Что поднимается</h3>
+<table>
+<thead>
+<tr>
+<th>Группа</th>
+<th>Сервисы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Инфраструктура</td>
+<td><code>auth-db</code>, <code>user-db</code>, <code>music-db</code>, <code>playlist-db</code> (PostgreSQL 16), <code>redis</code>, <code>kafka</code> (KRaft), <code>minio</code> + <code>minio-init</code>, <code>mailhog</code></td>
+</tr>
+<tr>
+<td>Приложение</td>
+<td><code>api-gateway</code> + <code>api-gateway-2</code> + <code>api-gateway-3</code>, <code>auth-service</code>, <code>user-service</code>, <code>music-service</code> + <code>music-service-2</code>, <code>playlist-service</code>, <code>edge</code> (nginx)</td>
+</tr>
+<tr>
+<td>Наблюдаемость</td>
+<td><code>prometheus</code>, <code>grafana</code>, <code>jaeger</code></td>
+</tr>
+</tbody>
+</table>
+<p>Порты по умолчанию:</p>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Порт</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API через nginx-edge</td>
+<td>8081</td>
+</tr>
+<tr>
+<td>auth / user / music / playlist напрямую</td>
+<td>8082 / 8083 / 8084 / 8085</td>
+</tr>
+<tr>
+<td>PostgreSQL</td>
+<td>5434 (auth), 5435 (user), 5436 (music), 5437 (playlist)</td>
+</tr>
+<tr>
+<td>Redis / Kafka (внутри) / Kafka (снаружи)</td>
+<td>6379 / 9092 / 9094</td>
+</tr>
+<tr>
+<td>MinIO API / Console</td>
+<td>9000 / 9001</td>
+</tr>
+<tr>
+<td>MailHog UI / SMTP</td>
+<td>8025 / 1025</td>
+</tr>
+<tr>
+<td>Prometheus / Grafana / Jaeger UI</td>
+<td>9090 / 3000 / 16686</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52">5.2. Как устроены образы</h3>
+<p>Dockerfile у каждого модуля (например, <code>music-service/Dockerfile</code>): многоступенчатая сборка <code>gradle:8.14-jdk21</code> → <code>eclipse-temurin:21-jre-alpine</code>, копирование build-файлов раньше исходников (кэш слоёв), cache-mount для Gradle, запуск от непривилегированного пользователя, <code>-XX:MaxRAMPercentage=75</code>. Аргумент <code>MODULE_NAME</code> выбирает модуль. Compose собирает образы локально (<code>build.context: .</code>).</p>
+<h3 id="53">5.3. Зависимости и проверки</h3>
+<ul>
+<li>У инфраструктуры healthcheck'и; приложение стартует только после <code>condition: service_healthy</code>.</li>
+<li><code>minio-init</code> создаёт бакеты и политику доступа.</li>
+<li><code>edge</code> монтирует <code>deploy/nginx/nginx.conf</code>.</li>
+<li>Все сервисы получают настройки из переменных окружения; секреты — из <code>.env</code> (он в <code>.gitignore</code>).</li>
+</ul>
+<h3 id="54">5.4. Команды</h3>
+<pre><code class="language-bash">docker compose up -d --build
+docker compose ps
+docker compose logs -f music-service
+docker compose restart auth-service
+docker compose down          # данные в томах сохраняются
+docker compose down -v       # ВНИМАНИЕ: удаляет тома с БД и файлами
+docker compose up -d --build music-service music-service-2
+</code></pre>
+<p>Пересобрать после изменения кода: <code>docker compose up -d --build &lt;сервис&gt;</code>. После правки <code>.env</code> — <code>docker compose up -d</code>.</p>
+<h3 id="55">5.5. Проверка стенда</h3>
+<pre><code class="language-bash">curl -i http://localhost:8081/actuator/health
+curl -i -X POST http://localhost:8081/api/v1/auth/signup \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{&quot;username&quot;:&quot;demo&quot;,&quot;email&quot;:&quot;demo@example.com&quot;,&quot;password&quot;:&quot;Password1&quot;}'
+</code></pre>
+<p>Письмо — в MailHog, файлы — в MinIO Console, дашборды — в Grafana/Jaeger.</p>
+<hr />
+<h2 id="6-kubernetes">6. Kubernetes</h2>
+<h3 id="61">6.1. Состав</h3>
+<p><code>deploy/k8s</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Путь</th>
+<th>Что</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>base/namespace.yaml</code></td>
+<td>namespace <code>simu</code></td>
+</tr>
+<tr>
+<td><code>base/configmap.yaml</code></td>
+<td>адреса сервисов, параметры</td>
+</tr>
+<tr>
+<td><code>base/secret.example.yaml</code> / <code>secret.yaml</code></td>
+<td>секреты (в <code>secret.yaml</code> лежат dev-значения; не кладите туда боевые)</td>
+</tr>
+<tr>
+<td><code>base/deployments.yaml</code></td>
+<td>5 развёртываний, пробы, ресурсы</td>
+</tr>
+<tr>
+<td><code>base/services.yaml</code></td>
+<td>сервисы</td>
+</tr>
+<tr>
+<td><code>base/ingress.yaml</code></td>
+<td>ingress для фронтенда/API</td>
+</tr>
+<tr>
+<td><code>base/migrations.yaml</code></td>
+<td>Job миграций Liquibase</td>
+</tr>
+<tr>
+<td><code>base/hpa.yaml</code>, <code>pdb.yaml</code>, <code>networkpolicy.yaml</code></td>
+<td>автомасштабирование, бюджеты прерывания, сетевые политики</td>
+</tr>
+<tr>
+<td><code>base/podmonitor.yaml</code></td>
+<td>сбор метрик Prometheus Operator</td>
+</tr>
+<tr>
+<td><code>overlays/kind/</code></td>
+<td>локальный kind: stateful-зависимости, патчи ingress, отключение HPA/сетевых политик</td>
+</tr>
+</tbody>
+</table>
+<p>Stateful-компоненты (PostgreSQL, Redis, Kafka, MinIO, MailHog) в <code>base</code> намеренно не описаны — в реальном кластере это managed-сервисы или операторы. Для kind они поднимаются в <code>overlays/kind/stateful-dev.yaml</code>.</p>
+<h3 id="62">6.2. Как ставить</h3>
+<p><strong>kind (проверка манифестов):</strong></p>
+<pre><code class="language-bash">bash scripts/k8s/up.sh
+kubectl -n simu get pods
+curl -H &quot;Host: simu.local&quot; http://localhost:8081/actuator/health
+</code></pre>
+<p>Скрипт создаёт кластер, собирает образы, загружает их в kind, генерирует секреты из <code>.env</code>, применяет overlay. Нужны 6+ ядер, 10+ ГБ памяти, kind и kubectl. В kind HPA отключены (нет metrics-server) и NetworkPolicy не применяются.</p>
+<p><strong>Обычный кластер (k3s / managed):</strong></p>
+<pre><code class="language-bash">kubectl apply -f deploy/k8s/base/namespace.yaml
+bash scripts/k8s/secret.sh        # генерирует secret.yaml из .env
+kubectl apply -f deploy/k8s/base/secret.yaml
+kubectl apply -f deploy/k8s/base/migrations.yaml
+kubectl wait --for=condition=complete job -l role=migration -n simu --timeout=300s
+kubectl apply -k deploy/k8s/base
+</code></pre>
+<p>Миграции выполняются отдельным Job до раскатки приложений, чтобы две реплики не меняли схему одновременно.</p>
+<h3 id="63">6.3. Проверки и эксплуатация</h3>
+<ul>
+<li>Пробы: readiness/liveness на <code>/actuator/health/readiness</code> и <code>/actuator/health/liveness</code>.</li>
+<li><code>kubectl -n simu get pods,svc,ingress,hpa,pdb</code>, <code>kubectl -n simu describe pod ...</code>, <code>kubectl -n simu logs deploy/music-service</code>.</li>
+<li>Образы в манифестах обновляются тегом коммита в CI (см. раздел 7).</li>
+<li>Подробности и разбор типовых ошибок kind — в <code>deploy/k8s/README.md</code> (ImagePullBackOff у MinIO, Kafka CrashLoop из-за порта 9093, ingress на неправильном узле и т. п.).</li>
+<li>Мониторинг кластера: <code>deploy/monitoring/kube-prometheus-stack.sh</code> + <code>kube-prometheus-values.yaml</code>; дашборд Grafana провижинится из <code>deploy/monitoring/grafana</code>.</li>
+</ul>
+<hr />
+<h2 id="7-cicd">7. CI/CD</h2>
+<p>Файл: <code>.github/workflows/ci.yml</code>. Триггеры: <code>push</code> в <code>main</code>, <code>develop</code>, <code>feature-microservices</code>; <code>pull_request</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Что делает</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build</code></td>
+<td><code>./gradlew build</code> (юнит-тесты), компиляция примеров из <code>docs/playbook/samples</code>, выгрузка отчётов тестов</td>
+<td>всегда</td>
+</tr>
+<tr>
+<td><code>integration</code></td>
+<td><code>./gradlew integrationTest</code> (Testcontainers) + отчёты</td>
+<td>после build</td>
+</tr>
+<tr>
+<td><code>images</code></td>
+<td>matrix по 5 модулям: Buildx-сборка и пуш в GHCR <code>ghcr.io/&lt;owner&gt;/simu-&lt;module&gt;:&lt;sha&gt;</code>, кэш GHA</td>
+<td>после build; push только при push-событии</td>
+</tr>
+<tr>
+<td><code>manifests</code></td>
+<td>kustomize: подставляет тег коммита в образы и проверяет рендер <code>base</code> и <code>overlays/kind</code></td>
+<td>после build</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Что здесь есть и чего нет.</strong> Автоматической доставки в кластер нет: пайплайн собирает, тестирует, публикует образы и валидирует манифесты, а раскатка делается вручную (<code>scripts/k8s/up.sh</code> или <code>kubectl apply -k ...</code>). Секреты в CI — только <code>GITHUB_TOKEN</code> для GHCR.</p>
+<p><strong>Повторить локально:</strong></p>
+<pre><code class="language-bash">cd SiMu-backend
+./gradlew build --no-daemon
+./gradlew integrationTest --no-daemon
+docker build -f music-service/Dockerfile --build-arg MODULE_NAME=music-service -t simu-music:local .
+cd deploy/k8s/base &amp;&amp; kustomize build . &gt; /dev/null
+</code></pre>
+<p><strong>Известное ограничение.</strong> Ветка <code>feature-microservices</code> в GitHub защищена правилом (GH013), поэтому push из этого окружения отклоняется; изменения доставляются через новую ветку/PR. Это не связано с кодом.</p>
+<hr />
+<h2 id="8">8. Известные особенности и грабли (сводка)</h2>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Детали</th>
+<th>Что делать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>У музыки нет владельца</td>
+<td>Каталог общий; любой USER может удалить любой трек</td>
+<td>Добавить <code>owner_id</code> и проверку владельца, если нужны личные библиотеки</td>
+</tr>
+<tr>
+<td>Обход шлюза для каталога</td>
+<td>nginx ведёт <code>/api/v1/music/**</code> прямо в music-service; шлюз не проверяет чёрный список, лимиты не действуют</td>
+<td>Помните об этом; для строгого отзыва токенов переводите каталог через шлюз или проверяйте blacklist в music-service</td>
+</tr>
+<tr>
+<td>Лимит размера загрузки</td>
+<td>В nginx нет <code>client_max_body_size</code> → тела больше 1 МБ получают 413</td>
+<td>Добавить <code>client_max_body_size 20m;</code> в <code>server</code></td>
+</tr>
+<tr>
+<td>Email не подтверждается при входе</td>
+<td><code>emailVerified</code> не блокирует парольный вход (только Google)</td>
+<td>Если подтверждение обязательно — добавить проверку в провайдер/контроллер входа</td>
+</tr>
+<tr>
+<td>Idempotency-Key</td>
+<td>Бэкенд поддерживает, фронт не отправляет</td>
+<td>Добавить заголовок в <code>BackendClient</code> для POST-созданий</td>
+</tr>
+<tr>
+<td>Поиск и пагинация</td>
+<td>UI: клиентский фильтр и лимит 100; API: серверный поиск и keyset</td>
+<td>Перевести UI на <code>/api/v1/music/search</code> и курсоры</td>
+</tr>
+<tr>
+<td>OAuth-редирект</td>
+<td>Дефолт в коде — <code>http://localhost:5173/oauth/callback</code></td>
+<td>Прописать <code>APP_PUBLIC_URL</code> и <code>OAUTH_FRONTEND_REDIRECT_URI</code> под порт 8090</td>
+</tr>
+<tr>
+<td>Flash-сообщения</td>
+<td>В контроллерах фронта зашиты по-русски</td>
+<td>Вынести в те же <code>messages_*.properties</code></td>
+</tr>
+<tr>
+<td>S3-объекты</td>
+<td>Soft delete не удаляет файл; ссылки публичные</td>
+<td>Продумать retention/подписи URL</td>
+</tr>
+<tr>
+<td>Удаление аккаунта</td>
+<td>Очистка плейлистов через Kafka асинхронна и best-effort</td>
+<td>Смотреть логи <code>playlist-service</code> при расхождениях</td>
+</tr>
+<tr>
+<td><code>secret.yaml</code> в git</td>
+<td>Содержит dev-значения</td>
+<td>Не коммитить боевые секреты; использовать <code>secret.example.yaml</code></td>
+</tr>
+<tr>
+<td>README фронтенда</td>
+<td>Таблица маршрутов устарела (<code>/api/v1/users/playlists</code> вместо <code>/api/v1/me/playlists</code>)</td>
+<td>Доверять коду и этому документу</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9-">9. Если что-то не идёт</h2>
+<table>
+<thead>
+<tr>
+<th>Симптом</th>
+<th>Где смотреть</th>
+<th>Причина/решение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>502 от фронтенда</td>
+<td><code>docker compose ps</code>, логи <code>api-gateway</code>/<code>edge</code></td>
+<td>сервис не поднялся; зависимости не healthy</td>
+</tr>
+<tr>
+<td>Постоянный редирект на <code>/signin</code></td>
+<td>сессия</td>
+<td>refresh не удался (истёк/отозван) — войдите заново; проверьте <code>JWT_ACCESS_EXPIRATION_MS</code></td>
+</tr>
+<tr>
+<td>429 на входе</td>
+<td>Redis + <code>RateLimitFilter</code></td>
+<td>превышен лимит 5/мин с IP; подождите минуту или поменяйте <code>RATE_LIMIT_*</code></td>
+</tr>
+<tr>
+<td>Письмо не пришло</td>
+<td>MailHog, логи <code>auth-service</code></td>
+<td>неверный <code>APP_PUBLIC_URL</code> или SMTP; проверьте контейнер <code>mailhog</code></td>
+</tr>
+<tr>
+<td>Ссылка из письма ведёт на 5173</td>
+<td><code>.env</code></td>
+<td>задайте <code>APP_PUBLIC_URL=http://localhost:8090</code></td>
+</tr>
+<tr>
+<td>Google: <code>OAUTH_NOT_CONFIGURED</code></td>
+<td><code>.env</code></td>
+<td>не заданы <code>GOOGLE_CLIENT_ID/SECRET</code></td>
+</tr>
+<tr>
+<td>413 при загрузке</td>
+<td>nginx</td>
+<td>см. раздел 8 (лимит 1 МБ)</td>
+</tr>
+<tr>
+<td>Трек есть в каталоге, но не играет</td>
+<td>MinIO, URL</td>
+<td>объект не загружен/бакет недоступен; URL строится от <code>S3_PUBLIC_URL</code></td>
+</tr>
+<tr>
+<td>Профиль в user-service пуст/устарел</td>
+<td><code>user-db</code>, Kafka</td>
+<td>проекция отстала; сработает фолбэк в auth-service; проверьте outbox/Kafka</td>
+</tr>
+<tr>
+<td>Нет событий в Kafka</td>
+<td><code>auth-db.outbox_events</code></td>
+<td>публикатор не работает или Kafka недоступна; смотрите метрику <code>outbox.unpublished</code></td>
+</tr>
+<tr>
+<td>Кириллица в логике/консоли Windows</td>
+<td>кодировка консоли</td>
+<td>это только отображение; файлы в UTF-8</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10">10. Что читать дальше</h2>
+<ul>
+<li><code>docs/playbook/index.html</code> (или <code>PLAYBOOK.md</code>) — полный плейбук разработки сервиса и чек-листы.</li>
+<li><code>docs/architecture.md</code> — архитектурные решения и схема.</li>
+<li><code>docs/highload-roadmap.md</code> — план масштабирования и узкие места.</li>
+<li><code>docs/load-testing.md</code> и <code>scripts/bench/README.md</code> — методика нагрузочных испытаний и цифры.</li>
+<li><code>deploy/k8s/README.md</code> — практика развёртывания в kind и кластере.</li>
+<li><code>SiMu-frontend/README.md</code> — запуск клиента (таблицу маршрутов сверяйте с кодом).</li>
+<li><code>docs/Пояснительная_записка_SiMu.docx</code> — описание проекта для защиты.</li>
+</ul>
+<hr />
+<p><strong>Короткий маршрут для нового разработчика:</strong> поднять compose и фронт → пройти регистрацию → посмотреть письмо в MailHog → загрузить трек → создать плейлист → выйти и войти снова → открыть раздел 3 нужной фичи и пройти по файлам из таблицы «Где смотреть». Если поведение расходится с этим документом — верьте коду и обновите документ.</p>
+</main>
+</div>
+</body>
+</html>

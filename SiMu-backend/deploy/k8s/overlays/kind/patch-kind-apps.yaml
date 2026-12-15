@@ -12,7 +12,7 @@ spec:
         - name: api-gateway
           resources:
             requests: { cpu: 150m, memory: 384Mi }
-            limits: { cpu: "1", memory: 900Mi }
+            limits: { cpu: "4", memory: 1200Mi }
           env:
             - { name: SPRING_LIQUIBASE_ENABLED, value: "true" }
             - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=60 -Xmx512m -XX:+UseSerialGC" }
@@ -30,7 +30,7 @@ spec:
         - name: auth-service
           resources:
             requests: { cpu: 150m, memory: 384Mi }
-            limits: { cpu: "1", memory: 900Mi }
+            limits: { cpu: "4", memory: 1200Mi }
           env:
             - { name: SPRING_LIQUIBASE_ENABLED, value: "true" }
             - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=60 -Xmx512m -XX:+UseSerialGC" }
@@ -48,7 +48,7 @@ spec:
         - name: user-service
           resources:
             requests: { cpu: 150m, memory: 384Mi }
-            limits: { cpu: "1", memory: 900Mi }
+            limits: { cpu: "4", memory: 1200Mi }
           env:
             - { name: SPRING_LIQUIBASE_ENABLED, value: "true" }
             - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=60 -Xmx512m -XX:+UseSerialGC" }
@@ -66,7 +66,7 @@ spec:
         - name: music-service
           resources:
             requests: { cpu: 150m, memory: 384Mi }
-            limits: { cpu: "1", memory: 900Mi }
+            limits: { cpu: "4", memory: 1200Mi }
           env:
             - { name: SPRING_LIQUIBASE_ENABLED, value: "true" }
             - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=60 -Xmx512m -XX:+UseSerialGC" }
@@ -84,7 +84,7 @@ spec:
         - name: playlist-service
           resources:
             requests: { cpu: 150m, memory: 384Mi }
-            limits: { cpu: "1", memory: 900Mi }
+            limits: { cpu: "4", memory: 1200Mi }
           env:
             - { name: SPRING_LIQUIBASE_ENABLED, value: "true" }
             - { name: JAVA_TOOL_OPTIONS, value: "-XX:MaxRAMPercentage=60 -Xmx512m -XX:+UseSerialGC" }

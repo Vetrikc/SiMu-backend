@@ -25,7 +25,7 @@ spec:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: "1", memory: 512Mi }
           readinessProbe:
-            exec: { command: ["pg_isready", "-U", "postgres"] }
+            exec: { command: ["pg_isready"] }
             initialDelaySeconds: 5
             periodSeconds: 5
 ---
@@ -64,7 +64,7 @@ spec:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: "1", memory: 512Mi }
           readinessProbe:
-            exec: { command: ["pg_isready", "-U", "postgres"] }
+            exec: { command: ["pg_isready"] }
             initialDelaySeconds: 5
             periodSeconds: 5
 ---
@@ -103,7 +103,7 @@ spec:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: "1", memory: 512Mi }
           readinessProbe:
-            exec: { command: ["pg_isready", "-U", "postgres"] }
+            exec: { command: ["pg_isready"] }
             initialDelaySeconds: 5
             periodSeconds: 5
 ---
@@ -142,7 +142,7 @@ spec:
             requests: { cpu: 100m, memory: 128Mi }
             limits: { cpu: "1", memory: 512Mi }
           readinessProbe:
-            exec: { command: ["pg_isready", "-U", "postgres"] }
+            exec: { command: ["pg_isready"] }
             initialDelaySeconds: 5
             periodSeconds: 5
 ---
@@ -199,7 +199,7 @@ spec:
       containers:
         - name: kafka
           image: apache/kafka:3.9.0
-          ports: [{ containerPort: 9092 }]
+          ports: [{ containerPort: 9092 }, { containerPort: 9093 }]
           env:
             - { name: KAFKA_NODE_ID, value: "1" }
             - { name: KAFKA_PROCESS_ROLES, value: "broker,controller" }
@@ -223,7 +223,9 @@ metadata:
   namespace: simu
 spec:
   selector: { app: kafka }
-  ports: [{ port: 9092, targetPort: 9092 }]
+  ports:
+    - { name: plaintext, port: 9092, targetPort: 9092 }
+    - { name: controller, port: 9093, targetPort: 9093 }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -237,17 +239,24 @@ spec:
   template:
     metadata: { labels: { app: minio, part-of: simu } }
     spec:
+      securityContext: { fsGroup: 1001 }
       containers:
         - name: minio
-          image: minio/minio:latest
+          image: bitnamilegacy/minio:latest
+          securityContext: { runAsUser: 1001 }
           args: ["server", "/data", "--console-address", ":9001"]
           env:
             - { name: MINIO_ROOT_USER, valueFrom: { secretKeyRef: { name: simu-secrets, key: S3_ACCESS_KEY } } }
             - { name: MINIO_ROOT_PASSWORD, valueFrom: { secretKeyRef: { name: simu-secrets, key: S3_SECRET_KEY } } }
           ports: [{ containerPort: 9000 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
           resources:
             requests: { cpu: 100m, memory: 256Mi }
             limits: { cpu: "1", memory: 1Gi }
+      volumes:
+        - name: data
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -271,7 +280,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: mc
-          image: minio/mc:latest
+          image: bitnamilegacy/minio:latest
           command:
             - sh
             - -c

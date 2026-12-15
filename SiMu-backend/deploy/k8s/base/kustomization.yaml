@@ -10,4 +10,5 @@ resources:
   - ingress.yaml
   - hpa.yaml
   - pdb.yaml
+  - podmonitor.yaml
   - networkpolicy.yaml

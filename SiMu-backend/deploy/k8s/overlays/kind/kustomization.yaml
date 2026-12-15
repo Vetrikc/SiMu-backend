@@ -16,6 +16,6 @@ images:
 
 patches:
   - path: patch-kind-apps.yaml
-    target: { kind: Deployment }
   - path: patch-kind-ingress.yaml
     target: { kind: Ingress, name: simu }
+  - path: delete-hpa.yaml

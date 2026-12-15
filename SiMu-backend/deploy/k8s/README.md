@@ -14,6 +14,34 @@ curl http://localhost:8081/actuator/health
 
 Требования: 6+ ядер, 10+ ГБ свободной памяти, kind и kubectl.
 
+### Что поднимается
+
+Namespace `simu`: 5 сервисов (1 реплика), 4 × PostgreSQL, Redis, Kafka (KRaft, 1 узел),
+MinIO, MailHog, Job инициализации бакета. HPA отключены (в kind нет metrics-server),
+NetworkPolicy не применяются (мешают ingress-nginx в другой namespace).
+
+Проверено на Windows + kind v0.33: 14/14 подов Ready, `signup / music / playlists` через
+ingress отвечают 200.
+
+### Доступ
+
+Ingress слушает хост `simu.local` на порту 8081. Либо добавьте
+`127.0.0.1 simu.local` в `C:\Windows\System32\drivers\etc\hosts`, либо передавайте заголовок:
+
+```bash
+curl -H 'Host: simu.local' http://localhost:8081/actuator/health
+```
+
+### Если что-то не поднялось
+
+| Симптом | Причина | Решение |
+|---|---|---|
+| `ImagePullBackOff` у minio | Docker Hub больше не отдаёт `minio/minio` | манифесты используют `bitnamilegacy/minio`, образ загружается в kind локально |
+| Поды БД `0/1` | readiness `pg_isready -U postgres` | исправлено: `pg_isready` без пользователя |
+| Kafka в CrashLoop | Service не публиковал порт контроллера 9093 | исправлено: в Service два порта |
+| `Connection refused` на 8081 | ingress-nginx вставал на worker, а порт опубликован на control-plane | `up.sh` закрепляет контроллер на control-plane |
+| MinIO `file access denied` | нет writable-тома | добавлен emptyDir + fsGroup 1001 |
+
 ## Вариант 2: кластер (k3s / managed)
 
 ```bash

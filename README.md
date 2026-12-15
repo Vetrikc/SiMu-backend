@@ -244,3 +244,8 @@ The monolith lives on `main`; the microservice split is developed on `feature/mi
 - Jaeger: http://localhost:16686
 - Локальный Kubernetes (kind): `bash scripts/k8s/up.sh`
 - Подробности: [docs/devops.md](SiMu-backend/docs/devops.md)
+## Документация
+
+- [Плейбук разработки сервиса](SiMu-backend/docs/playbook/README.md) — пошаговый пайплайн: проектирование → данные → репозиторий → сервис → API → тесты → эксплуатация
+- [Архитектура](SiMu-backend/docs/architecture.md)
+- [DevOps](SiMu-backend/docs/devops.md)

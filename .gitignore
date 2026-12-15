@@ -16,3 +16,6 @@ bench-results/
 target/
 # local secrets
 deploy/k8s/base/secret.yaml
+__pycache__/
+docs/note/*.pdf
+SiMu-backend/deploy/k8s/base/secret.yaml

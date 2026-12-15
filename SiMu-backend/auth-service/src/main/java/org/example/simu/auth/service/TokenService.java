@@ -1,6 +1,7 @@
 package org.example.simu.auth.service;
 
 import io.jsonwebtoken.Claims;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.example.simu.auth.entity.RefreshToken;
 import org.example.simu.auth.entity.User;
 import org.example.simu.auth.exception.InvalidRefreshTokenException;
@@ -15,9 +16,6 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -184,16 +182,8 @@ public class TokenService {
     }
 
     public static String hash(String value) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(digest.length * 2);
-            for (byte b : digest) {
-                sb.append(Character.forDigit((b >> 4) & 0xF, 16)).append(Character.forDigit(b & 0xF, 16));
-            }
-            return sb.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
-        }
+        // Delegated to Apache Commons Codec: no hand-written hex conversion, no checked exception.
+        return DigestUtils.sha256Hex(value);
     }
 
     private String truncate(String value, int max) {
