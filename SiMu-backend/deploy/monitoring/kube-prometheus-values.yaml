@@ -1,0 +1,74 @@
+# Lightweight values for a local kind cluster (7.7 GB VM, 2 nodes).
+# Install: deploy/monitoring/kube-prometheus-stack.sh
+
+# Prometheus picks up every pod that carries the prometheus.io/* annotations
+# (the SiMu Deployments already have them).
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    scrapeInterval: 15s
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { cpu: "1", memory: 768Mi }
+    # no persistent volume on kind: metrics live as long as the pod
+    storageSpec: {}
+    additionalScrapeConfigs: []
+
+alertmanager:
+  enabled: false
+
+grafana:
+  enabled: true
+  adminPassword: admin
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 500m, memory: 384Mi }
+  # the SiMu overview dashboard is provisioned from the repository
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: simu
+          orgId: 1
+          folder: SiMu
+          type: file
+          disableDeletion: false
+          options:
+            path: /var/lib/grafana/dashboards/simu
+  dashboardsConfigMaps:
+    simu: simu-grafana-dashboard
+
+kubeStateMetrics:
+  enabled: true
+
+kube-state-metrics:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }
+    limits: { cpu: 200m, memory: 256Mi }
+
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 30m, memory: 32Mi }
+    limits: { cpu: 200m, memory: 128Mi }
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+    limits: { cpu: 300m, memory: 256Mi }
+  admissionWebhooks:
+    patch:
+      resources:
+        requests: { cpu: 10m, memory: 32Mi }
+        limits: { cpu: 100m, memory: 64Mi }
+
+# kind already ships a kube-controller-manager / kube-proxy / etcd without
+# the ServiceMonitor objects the chart expects; disabling these components
+# just removes a few permanently-red targets.
+kubeControllerManager:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false

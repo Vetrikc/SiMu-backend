@@ -1,0 +1,4065 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Плейбук разработки сервиса</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #667085; --line: #e4e7ec;
+    --accent: #2563eb; --accent-soft: #eff4ff; --code-bg: #f8fafc;
+    --task: #12b76a; --warn: #b54708;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.65 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  header.top {
+    position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px;
+    padding: 12px 24px; background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  header.top h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+  header.top .spacer { flex: 1; }
+  .progress { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .progress b { color: var(--task); }
+  #search {
+    width: 260px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px;
+    font-size: 14px; outline: none;
+  }
+  #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; max-width: 1400px; margin: 0 auto; padding: 24px; }
+  aside {
+    position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 88px);
+    overflow-y: auto; padding-right: 8px; font-size: 14px;
+  }
+  aside a { display: block; text-decoration: none; color: var(--muted); border-radius: 6px; padding: 3px 8px; }
+  aside a:hover { color: var(--accent); background: var(--accent-soft); }
+  aside a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  aside .nav-h1 { margin-top: 12px; font-weight: 700; color: var(--fg); font-size: 14px; }
+  aside .nav-h2 { padding-left: 8px; }
+  aside .nav-h3 { padding-left: 22px; font-size: 13px; }
+  main { min-width: 0; }
+  main h1 { font-size: 28px; margin: 40px 0 12px; padding-top: 8px; }
+  main h1:first-child { margin-top: 0; }
+  main h2 { font-size: 21px; margin: 32px 0 10px; }
+  main h3 { font-size: 17px; margin: 24px 0 8px; }
+  main p, main li { max-width: 900px; }
+  a { color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; font-weight: 600; }
+  tr:nth-child(even) td { background: #fcfcfd; }
+  pre {
+    position: relative; background: var(--code-bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.5;
+  }
+  code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+  :not(pre) > code { background: #f2f4f7; padding: 1px 5px; border-radius: 4px; }
+  .copy {
+    position: absolute; top: 8px; right: 8px; border: 1px solid var(--line); background: #fff;
+    border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; color: var(--muted);
+  }
+  .copy:hover { color: var(--accent); border-color: var(--accent); }
+  ul.tasks { list-style: none; padding-left: 0; }
+  li.task { margin: 4px 0; }
+  li.task label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  li.task input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--task); }
+  li.task input:checked + span { color: var(--muted); text-decoration: line-through; }
+  blockquote { margin: 16px 0; padding: 10px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 16px 0 8px; }
+  .card {
+    display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--fg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 14px;
+  }
+  .card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .card-letter {
+    display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center;
+    background: var(--accent); color: #fff; border-radius: 8px; font-weight: 700; font-size: 13px;
+  }
+  .hidden { display: none !important; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { display: none; }
+    #search { width: 140px; }
+  }
+  @media print {
+    header.top, aside, .copy { display: none; }
+    .layout { display: block; padding: 0; }
+    pre { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Плейбук разработки сервиса</h1>
+  <input id="search" type="search" placeholder="Поиск по разделам…">
+  <span class="spacer"></span>
+  <span class="progress">Задачи: <b id="done">0</b> / 62</span>
+</header>
+<div class="layout">
+  <aside id="toc">
+    <div class="cards"><a class="card" href="#_6"><span class="card-letter">А</span><span>Проектирование</span></a><a class="card" href="#_8"><span class="card-letter">Б</span><span>Настройка проекта</span></a><a class="card" href="#_9"><span class="card-letter">В</span><span>Данные: от таблицы к коду</span></a><a class="card" href="#_10"><span class="card-letter">Г</span><span>Репозиторий: от сценария к запросу</span></a><a class="card" href="#_11"><span class="card-letter">Д</span><span>Сервисный слой</span></a><a class="card" href="#api"><span class="card-letter">Е</span><span>API</span></a><a class="card" href="#_12"><span class="card-letter">Ж</span><span>Интеграции</span></a><a class="card" href="#_13"><span class="card-letter">З</span><span>Тесты</span></a><a class="card" href="#_14"><span class="card-letter">И</span><span>Эксплуатация и ревью</span></a><a class="card" href="#_15"><span class="card-letter">К</span><span>Два сервиса: как они общаются</span></a><a class="card" href="#_16"><span class="card-letter">Л</span><span>Память проекта: вчера и через месяц</span></a></div>
+    <a class="nav-h2" href="#0">0. Как пользоваться</a><a class="nav-h3" href="#_2">Три режима входа</a><a class="nav-h3" href="#_3">Правила</a><a class="nav-h3" href="#_4">Обозначения</a><a class="nav-h3" href="#_5">Сложные слова</a><a class="nav-h2" href="#03">0.3. Конвенции имён</a><a class="nav-h2" href="#04">0.4. Вход и выход каждого блока</a><a class="nav-h2" href="#1">1. Карта маршрута</a><a class="nav-h1" href="#_6">Блок А. Проектирование</a><a class="nav-h2" href="#0_1">А0. Зачем это вообще</a><a class="nav-h2" href="#1_1">А1. Шаг первый: расскажи, что система делает</a><a class="nav-h2" href="#2">А2. Шаг второй: найди сущности</a><a class="nav-h3" href="#-">Что такое агрегат и агрегат-корень</a><a class="nav-h3" href="#_7">Как отличить часть агрегата от отдельной сущности</a><a class="nav-h2" href="#3">А3. Шаг третий: раздели на сервисы (или не разделяй)</a><a class="nav-h2" href="#4">А4. Шаг четвёртый: правила, которые нельзя нарушать</a><a class="nav-h2" href="#5">А5. Шаг пятый: состояния</a><a class="nav-h2" href="#6">А6. Шаг шестой: связи между сущностями</a><a class="nav-h2" href="#7">А7. Шаг седьмой: звонок или письмо</a><a class="nav-h2" href="#8">А8. Шаг восьмой: контракты (что видит клиент)</a><a class="nav-h2" href="#9">А9. Шаг девятый: нагрузка (четыре числа)</a><a class="nav-h2" href="#10-designmd">А10. Выход блока: заполни design.md</a><a class="nav-h2" href="#11">А11. Частые ошибки новичка</a><a class="nav-h2" href="#12">А12. Если сервисов несколько</a><a class="nav-h3" href="#121">А12.1. Как получить список кандидатов</a><a class="nav-h3" href="#122">А12.2. Таблица владения</a><a class="nav-h3" href="#123">А12.3. Каталог событий системы</a><a class="nav-h3" href="#124">А12.4. Сага: кто оркестратор</a><a class="nav-h3" href="#125-read-model">А12.5. Read model и денормализация</a><a class="nav-h3" href="#126-nfr">А12.6. Системный NFR</a><a class="nav-h3" href="#127-system-designmd">А12.7. Шаблон system design.md</a><a class="nav-h3" href="#128">А12.8. Правило объединения</a><a class="nav-h1" href="#_8">Блок Б. Настройка проекта</a><a class="nav-h2" href="#1_2">Б1. Структура</a><a class="nav-h2" href="#2_1">Б2. Зависимости: что когда нужно</a><a class="nav-h2" href="#3_1">Б3. Конфигурация</a><a class="nav-h2" href="#4-docker">Б4. Docker</a><a class="nav-h2" href="#5_1">Б5. Наблюдаемость (ставится до первого эндпоинта)</a><a class="nav-h2" href="#6_1">Б6. Безопасность (каркас)</a><a class="nav-h2" href="#7-ci">Б7. CI</a><a class="nav-h1" href="#_9">Блок В. Данные: от таблицы к коду</a><a class="nav-h2" href="#0_2">В0. Порядок работы</a><a class="nav-h2" href="#1_3">В1. Карточка таблицы</a><a class="nav-h2" href="#2_2">В2. Дерево решений по каждому полю</a><a class="nav-h3" href="#1_4">Вопрос 1. Это первичный ключ?</a><a class="nav-h3" href="#2_3">Вопрос 2. Поле ссылается на другую таблицу?</a><a class="nav-h3" href="#3_2">Вопрос 3. Значение может отсутствовать по бизнесу?</a><a class="nav-h3" href="#4_1">Вопрос 4. Значение должно быть уникальным?</a><a class="nav-h3" href="#5-where-join-order-by">Вопрос 5. По полю будет WHERE / JOIN / ORDER BY?</a><a class="nav-h3" href="#6_2">Вопрос 6. Нужен поиск по подстроке/тексту?</a><a class="nav-h3" href="#7_1">Вопрос 7. Это деньги?</a><a class="nav-h3" href="#8_1">Вопрос 8. Это момент времени?</a><a class="nav-h3" href="#9_1">Вопрос 9. Это состояние/тип из фиксированного набора?</a><a class="nav-h3" href="#10">Вопрос 10. Это гибкие атрибуты неизвестной структуры?</a><a class="nav-h3" href="#11_1">Вопрос 11. Это файл/бинарник?</a><a class="nav-h3" href="#12_1">Вопрос 12. Это персональные данные или секрет?</a><a class="nav-h3" href="#13">Вопрос 13. Это интервал времени (начало и конец)?</a><a class="nav-h3" href="#14">Вопрос 14. Нужна защита от параллельных изменений?</a><a class="nav-h3" href="#15">Вопрос 15. Это счётчик, у которого есть предел?</a><a class="nav-h2" href="#3_3">В3. Типы: быстрая таблица</a><a class="nav-h2" href="#4_2">В4. Индексы: правила</a><a class="nav-h2" href="#45-check-unique-exclude">В4.5. Ограничения целостности: CHECK, UNIQUE, EXCLUDE</a><a class="nav-h3" href="#exclude">EXCLUDE: запрет пересечений</a><a class="nav-h2" href="#5-soft-delete">В5. Soft delete, аудит, версии</a><a class="nav-h2" href="#6-liquibase">В6. Liquibase</a><a class="nav-h2" href="#7-jpa-">В7. JPA-сущность</a><a class="nav-h2" href="#8-">В8. Чек-лист блока В</a><a class="nav-h1" href="#_10">Блок Г. Репозиторий: от сценария к запросу</a><a class="nav-h2" href="#1_5">Г1. Из сценариев в запросы</a><a class="nav-h2" href="#2_4">Г2. Чем писать запрос</a><a class="nav-h2" href="#3-offset-keyset">Г3. Пагинация: offset или keyset</a><a class="nav-h2" href="#35">Г3.5. Запросы по интервалам</a><a class="nav-h2" href="#4-n1">Г4. N+1: как обнаружить и убрать</a><a class="nav-h2" href="#5_2">Г5. Блокировки</a><a class="nav-h2" href="#7_2">Г7. Грабли репозитория (из практики)</a><a class="nav-h2" href="#8_2">Г8. Атомарные операции: счётчики и лимиты</a><a class="nav-h2" href="#6-">Г6. Чек-лист блока Г</a><a class="nav-h1" href="#_11">Блок Д. Сервисный слой</a><a class="nav-h2" href="#1_6">Д1. Границы транзакции</a><a class="nav-h2" href="#2_5">Д2. Идемпотентность</a><a class="nav-h2" href="#3-outbox">Д3. Outbox: нужен или нет</a><a class="nav-h2" href="#4_3">Д4. Кэш: нужен или нет</a><a class="nav-h2" href="#5_3">Д5. Ошибки</a><a class="nav-h2" href="#7_3">Д7. Грабли сервиса (из практики)</a><a class="nav-h2" href="#8_3">Д8. Порядок шагов в транзакции</a><a class="nav-h2" href="#6-_1">Д6. Чек-лист блока Д</a><a class="nav-h1" href="#api">Блок Е. API</a><a class="nav-h2" href="#1-dto">Е1. DTO и валидация</a><a class="nav-h2" href="#2_6">Е2. Маппинг</a><a class="nav-h2" href="#3_4">Е3. Коды ответов</a><a class="nav-h2" href="#4-api">Е4. Пагинация и фильтры в API</a><a class="nav-h2" href="#5_4">Е5. Авторизация: роль и владение</a><a class="nav-h2" href="#6-openapi">Е6. OpenAPI</a><a class="nav-h2" href="#8-dto">Е8. Грабли DTO и обработки ошибок (из практики)</a><a class="nav-h2" href="#7-">Е7. Чек-лист блока Е</a><a class="nav-h1" href="#_12">Блок Ж. Интеграции</a><a class="nav-h2" href="#1-http-">Ж1. HTTP-клиент</a><a class="nav-h2" href="#2-kafka">Ж2. Kafka: топик и партиции</a><a class="nav-h2" href="#3-consumer">Ж3. Consumer</a><a class="nav-h2" href="#4_4">Ж4. Событие: что внутри</a><a class="nav-h2" href="#5-">Ж5. Чек-лист блока Ж</a><a class="nav-h1" href="#_13">Блок З. Тесты</a><a class="nav-h2" href="#1_7">З1. Что писать обязательно</a><a class="nav-h2" href="#2-unit">З2. Unit</a><a class="nav-h2" href="#3-integration-testcontainers">З3. Integration (Testcontainers)</a><a class="nav-h2" href="#35_1">З3.5. Тест на гонку (обязателен для инвариантов)</a><a class="nav-h2" href="#4-security-">З4. Security-тесты (не забывать)</a><a class="nav-h2" href="#5_5">З5. Нагрузочные</a><a class="nav-h2" href="#6-_2">З6. Чек-лист блока З</a><a class="nav-h1" href="#_14">Блок И. Эксплуатация и ревью</a><a class="nav-h2" href="#1-slo">И1. SLO и алерты</a><a class="nav-h2" href="#2_7">И2. Логи</a><a class="nav-h2" href="#3_5">И3. Трейсы</a><a class="nav-h2" href="#4_5">И4. Миграции в проде</a><a class="nav-h2" href="#5-runbook">И5. Runbook (минимум)</a><a class="nav-h2" href="#6-_3">И6. Ревью-чеклист (финальный)</a><a class="nav-h2" href="#7-definition-of-done">И7. Definition of Done</a><a class="nav-h1" href="#_15">Блок К. Два сервиса: как они общаются</a><a class="nav-h2" href="#1_8">К1. Кто чем владеет</a><a class="nav-h2" href="#2_8">К2. Звонок или письмо — для каждой пары</a><a class="nav-h2" href="#3_6">К3. Сага: шаги и компенсации</a><a class="nav-h2" href="#4_6">К4. Таймауты: кто отменяет зависшее</a><a class="nav-h2" href="#5-consumer-">К5. Идемпотентность consumer-а</a><a class="nav-h2" href="#6_3">К6. Порядок событий</a><a class="nav-h2" href="#7_4">К7. Контракты событий</a><a class="nav-h2" href="#8_4">К8. Матрица отказов</a><a class="nav-h2" href="#9_2">К9. Тесты для двух сервисов</a><a class="nav-h2" href="#10-">К10. Чек-лист блока К</a><a class="nav-h1" href="#_16">Блок Л. Память проекта: вчера и через месяц</a><a class="nav-h2" href="#1-worklogmd">Л1. Дневной журнал (WORKLOG.md)</a><a class="nav-h2" href="#2-5">Л2. Ритуал конца дня (5 минут)</a><a class="nav-h2" href="#3_7">Л3. Правило «оставляй собирающимся»</a><a class="nav-h2" href="#4_7">Л4. Тесты и коммиты как память</a><a class="nav-h2" href="#41">Л4.1. Автоматическая проверка (опционально)</a><a class="nav-h2" href="#5-contextmd">Л5. Паспорт сервиса (CONTEXT.md)</a><a class="nav-h2" href="#6-decisionsmd">Л6. Журнал решений (DECISIONS.md)</a><a class="nav-h2" href="#7_5">Л7. Правило обновления</a><a class="nav-h2" href="#8-15">Л8. Чек-лист возврата (15 минут)</a><a class="nav-h2" href="#9-x-y">Л9. Карта «меняю X -&amp;gt; смотрю Y»</a><a class="nav-h2" href="#10_1">Л10. Признаки, что контекст потерян</a><a class="nav-h2" href="#11-">Л11. Чек-лист блока Л</a><a class="nav-h1" href="#_17">Приложение А. Шаблоны</a><a class="nav-h2" href="#1_9">А1. Контроллер</a><a class="nav-h2" href="#2_9">А2. Сервис</a><a class="nav-h2" href="#3_8">А3. Единый обработчик ошибок</a><a class="nav-h1" href="#_18">Приложение Б. Сводная таблица решений</a><a class="nav-h1" href="#_19">Приложение В. Такси: сквозной проход</a><a class="nav-h1" href="#_20">Приложение Г. Глоссарий</a><a class="nav-h2" href="#domain">Домен (domain)</a><a class="nav-h2" href="#bounded-context">Bounded context (ограниченный контекст)</a><a class="nav-h2" href="#entity">Сущность (entity)</a><a class="nav-h2" href="#aggregate">Агрегат (aggregate)</a><a class="nav-h2" href="#-aggregate-root">Агрегат-корень (aggregate root)</a><a class="nav-h2" href="#invariant">Инвариант (invariant)</a><a class="nav-h2" href="#state">Состояние (state, статус)</a><a class="nav-h2" href="#event">Событие (event)</a><a class="nav-h2" href="#contract">Контракт (contract)</a><a class="nav-h2" href="#idempotency">Идемпотентность (idempotency)</a><a class="nav-h2" href="#nfr">NFR (нефункциональные требования)</a><a class="nav-h2" href="#outbox">Outbox</a><a class="nav-h2" href="#keyset-">Keyset-пагинация</a><a class="nav-h2" href="#n1">N+1</a><a class="nav-h2" href="#dlt-dead-letter-topic">DLT (dead letter topic)</a><a class="nav-h2" href="#circuit-breaker">Circuit breaker</a><a class="nav-h2" href="#slo">SLO</a><a class="nav-h2" href="#soft-delete">Soft delete</a><a class="nav-h2" href="#_21">Оптимистичная блокировка</a><a class="nav-h2" href="#skip-locked">SKIP LOCKED</a><a class="nav-h2" href="#_22">Транзакция</a><a class="nav-h2" href="#expandcontract">Expand/contract (миграция без простоя)</a><a class="nav-h1" href="#_23">Приложение Д. Как проверять код из документа</a><a class="nav-h2" href="#1_10">Д1. Где лежит проверяемый код</a><a class="nav-h2" href="#2-">Д2. Чек-лист перед вставкой кода в документ</a><a class="nav-h2" href="#3_9">Д3. Чем ловится какая ошибка</a><a class="nav-h2" href="#4_8">Д4. Что уже было найдено (чтобы не повторять)</a><a class="nav-h2" href="#5-ci-">Д5. CI-шаг</a><a class="nav-h2" href="#6_4">Д6. Правило для будущих правок</a><a class="nav-h1" href="#_24">Приложение Е. Проверка после правок</a>
+  </aside>
+  <main id="content">
+<h1 id="_1">Плейбук разработки сервиса</h1>
+<p><strong>Java 21 · Spring Boot 4.2 · Spring Framework 7 · PostgreSQL 16 · Kafka · Redis · Liquibase</strong></p>
+<p>Это маршрут, а не учебник. Идёшь сверху вниз, на каждом шаге отвечаешь на вопрос и получаешь
+конкретное действие. Ответ «нет» — шаг пропускается, и это нормально.</p>
+<hr />
+<h2 id="0">0. Как пользоваться</h2>
+<h3 id="_2">Три режима входа</h3>
+<table>
+<thead>
+<tr>
+<th>Режим</th>
+<th>Когда</th>
+<th>Куда идти</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Новый сервис</strong></td>
+<td>пишете с нуля</td>
+<td>Блок А → Б → В → Г → Д → Е → Ж → З → И</td>
+</tr>
+<tr>
+<td><strong>Два сервиса и больше</strong></td>
+<td>сервисы общаются</td>
+<td>всё выше + <strong>блок К</strong> (сага, компенсации)</td>
+</tr>
+<tr>
+<td><strong>Новая фича</strong></td>
+<td>сервис уже есть</td>
+<td>В (поля) → Г (запросы) → Д (логика) → З (тесты)</td>
+</tr>
+<tr>
+<td><strong>Ревью</strong></td>
+<td>проверить чужой код</td>
+<td>Блок И + таблицы решений</td>
+</tr>
+<tr>
+<td><strong>Вернулся через месяц</strong></td>
+<td>код есть, помню примерно</td>
+<td><strong>Блок Л</strong> (CONTEXT.md, журнал решений, чек-лист возврата)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_3">Правила</h3>
+<ol>
+<li><strong>Не перескакивать блоки.</strong> Поле в БД, под которое нет запроса, — мусор. Запрос без индекса —
+   инцидент через месяц.</li>
+<li><strong>Записывать решения.</strong> В конце каждого блока есть «Выход» — короткий файл.</li>
+<li><strong>Сначала данные, потом код.</strong> Модель данных переживёт три переписывания контроллеров.</li>
+<li><strong>«Нет» — тоже решение.</strong> Записывайте, почему отказались.</li>
+</ol>
+<h3 id="_4">Обозначения</h3>
+<table>
+<thead>
+<tr>
+<th>Знак</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🔶</td>
+<td>решение, которое нужно принять осознанно</td>
+</tr>
+<tr>
+<td>⛔</td>
+<td>так делать не надо</td>
+</tr>
+<tr>
+<td>🧪</td>
+<td>обязательный тест</td>
+</tr>
+<tr>
+<td>📦</td>
+<td>что должно получиться на выходе</td>
+</tr>
+<tr>
+<td>🔧</td>
+<td>пример с числами: не правило, а отправная точка</td>
+</tr>
+<tr>
+<td>✅</td>
+<td>пункт чек-листа</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_5">Сложные слова</h3>
+<p>В блоке проектирования сложные термины разобраны по-человечески прямо в тексте, со ссылкой
+на подробное объяснение: жмите на слово (Ctrl+клик) — попадёте в <a href="#glossary">глоссарий</a> в конце
+документа, где для каждого термина есть определение и маленький пример.</p>
+<p><strong>Пример большой системы:</strong> <a href="cases/marketplace/README.md">маркетплейс из 6 сервисов</a>, собранный по блоку А.</p>
+<p><strong>Примеры памяти:</strong> <a href="pilot3/README.md">pilot3</a> — возврат через месяц по паспорту; <a href="pilot4/README.md">pilot4</a> — «забыл вчерашнее» и дневной журнал.</p>
+<p><strong>Примеры прохождения:</strong> бронирование переговорок (<a href="pilot/README.md">pilot</a>) и промокоды без памяти
+(<a href="pilot2/README.md">pilot2</a>). Первый — сервис бронирования, пройденный по этому документу дважды
+(до и после правок) — <a href="pilot/README.md">pilot/README.md</a>.</p>
+<hr />
+<h2 id="03">0.3. Конвенции имён</h2>
+<p>Чтобы не изобретать названия на каждом шаге, зафиксировано раз и навсегда:</p>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Правило</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Таблица</td>
+<td>множественное число, snake_case</td>
+<td><code>coupons</code>, <code>redemptions</code>, <code>order_items</code></td>
+</tr>
+<tr>
+<td>Колонка</td>
+<td>snake_case</td>
+<td><code>discount_percent</code>, <code>used_count</code>, <code>valid_until</code></td>
+</tr>
+<tr>
+<td>Класс-сущность</td>
+<td>единственное число, PascalCase</td>
+<td><code>Coupon</code>, <code>Redemption</code></td>
+</tr>
+<tr>
+<td>Поле в Java</td>
+<td>camelCase</td>
+<td><code>discountPercent</code>, <code>usedCount</code></td>
+</tr>
+<tr>
+<td>DTO запроса</td>
+<td><code>&lt;Сущность&gt;Request</code></td>
+<td><code>CouponRequest</code></td>
+</tr>
+<tr>
+<td>DTO ответа</td>
+<td><code>&lt;Сущность&gt;Response</code></td>
+<td><code>CouponResponse</code></td>
+</tr>
+<tr>
+<td>DTO страницы</td>
+<td><code>PageResponse&lt;T&gt;</code></td>
+<td><code>PageResponse&lt;CouponResponse&gt;</code></td>
+</tr>
+<tr>
+<td>Исключение</td>
+<td><code>&lt;Причина&gt;Exception</code></td>
+<td><code>CouponExhaustedException</code></td>
+</tr>
+<tr>
+<td>Код ошибки</td>
+<td><code>ДОМЕН_ПРИЧИНА</code></td>
+<td><code>COUPON_EXHAUSTED</code></td>
+</tr>
+<tr>
+<td>Пакет</td>
+<td><code>&lt;домен&gt;.&lt;слой&gt;</code></td>
+<td><code>org.example.coupons.service</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="04">0.4. Вход и выход каждого блока</h2>
+<p>Блок можно читать отдельно, если у вас есть его вход. Это же спасает, когда контекст забыт:</p>
+<table>
+<thead>
+<tr>
+<th>Блок</th>
+<th>Вход</th>
+<th>Выход</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>А. Проектирование</td>
+<td>идея, пользователи, ограничения</td>
+<td>design.md</td>
+</tr>
+<tr>
+<td>Б. Настройка</td>
+<td>design.md</td>
+<td>пустой проект, который собирается и отвечает на health</td>
+</tr>
+<tr>
+<td>В. Данные</td>
+<td>design.md, NFR</td>
+<td>миграции + сущности</td>
+</tr>
+<tr>
+<td>Г. Репозиторий</td>
+<td>таблицы из В, сценарии из А</td>
+<td>список запросов, каждый с индексом</td>
+</tr>
+<tr>
+<td>Д. Сервис</td>
+<td>запросы из Г, правила из А</td>
+<td>транзакции, идемпотентность, outbox, кэш</td>
+</tr>
+<tr>
+<td>Е. API</td>
+<td>контракты из А</td>
+<td>контроллеры, DTO, коды ошибок</td>
+</tr>
+<tr>
+<td>Ж. Интеграции</td>
+<td>design.md (взаимодействия)</td>
+<td>HTTP-клиенты, события, consumer</td>
+</tr>
+<tr>
+<td>З. Тесты</td>
+<td>код из В–Ж</td>
+<td>unit, integration, race, IDOR</td>
+</tr>
+<tr>
+<td>И. Эксплуатация</td>
+<td>работающий сервис</td>
+<td>метрики, алерты, runbook</td>
+</tr>
+<tr>
+<td>К. Два сервиса</td>
+<td>два design.md</td>
+<td>сага, компенсации, тесты сценариев</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1">1. Карта маршрута</h2>
+<pre><code>А. ПРОЕКТИРОВАНИЕ      что строим и из каких частей
+Б. НАСТРОЙКА           пустой проект, который собирается и запускается
+В. ДАННЫЕ              таблицы, поля, типы, индексы, миграции
+Г. РЕПОЗИТОРИЙ         какие запросы нужны и как их писать
+Д. СЕРВИС              бизнес-логика, транзакции, события, кэш
+Е. API                 что видит клиент: эндпоинты, DTO, ошибки
+Ж. ИНТЕГРАЦИИ          вызовы других сервисов и Kafka
+З. ТЕСТЫ               как проверить, что всё работает
+И. ЭКСПЛУАТАЦИЯ        метрики, алерты, миграции в проде, разбор аварий
+К. ДВА СЕРВИСА         сага, компенсации, идемпотентность consumer-а
+Л. ВОЗВРАТ К ПРОЕКТУ   CONTEXT.md, журнал решений, чек-лист через месяц
+</code></pre>
+<hr />
+<h1 id="_6">Блок А. Проектирование</h1>
+<h2 id="0_1">А0. Зачем это вообще</h2>
+<p>Проектирование — это <strong>чертёж до стройки</strong>.</p>
+<p>Можно сразу начать писать код. Тогда через месяц выяснится, что в двух местах разные понятия
+«заказ», что половина полей в базе не нужна, а половины нужных нет, и что удалить пользователя
+нельзя, потому что на него ссылаются пять таблиц. Переделывать придётся всё сразу.</p>
+<p>Проектирование — это 1–2 часа разговора с самим собой на бумаге. Оно экономит недели.</p>
+<p><strong>Что должно получиться в конце блока:</strong> файл design.md на одну страницу:</p>
+<ol>
+<li>что система делает (список действий);</li>
+<li>из каких сервисов состоит;</li>
+<li>какие сущности и как они связаны;</li>
+<li>какие правила нельзя нарушать;</li>
+<li>какие бывают состояния;</li>
+<li>что делаем сразу, а что письмом (событием);</li>
+<li>какие ограничения по нагрузке.</li>
+</ol>
+<p>Дальше все блоки ссылаются на этот файл. Без него блок В (данные) превращается в угадайку.</p>
+<hr />
+<h2 id="1_1">А1. Шаг первый: расскажи, что система делает</h2>
+<p>Всё, что вы сейчас опишете, — это ваш <strong>домен</strong> (<a href="#g-domain">что это</a>). Не думайте про базу
+и код. Опишите <strong>действия пользователей</strong>. Каждое действие — одна строка:</p>
+<blockquote>
+<p>Я, как <strong>кто</strong>, хочу <strong>что сделать</strong>, чтобы <strong>зачем</strong>.</p>
+</blockquote>
+<p>Пример для такси:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>История</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Я, как пассажир, хочу заказать поездку, чтобы доехать до работы</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Я, как водитель, хочу принять заказ, чтобы заработать</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Я, как пассажир, хочу видеть, где сейчас машина, чтобы не волноваться</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Я, как пассажир, хочу отменить поездку, чтобы не платить, если передумал</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Я, как водитель, хочу завершить поездку, чтобы получить оплату</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:</p>
+<ul>
+<li>5–15 историй достаточно для маленького сервиса. Больше — делите на части.</li>
+<li>Если историю нельзя проверить («система должна быть удобной») — это не история.</li>
+<li>«Система хранит поездки» — не действие пользователя, это не история.</li>
+</ul>
+<p>🔶 <strong>Проверка:</strong> каждую историю можно показать заказчику, и он скажет «да, мне это нужно».</p>
+<hr />
+<h2 id="2">А2. Шаг второй: найди сущности</h2>
+<p>Сущность — это <strong>объект со своим id, который живёт дольше одного запроса</strong>.</p>
+<p>Простой способ: <strong>выпишите существительные</strong> из историй.</p>
+<p>Для такси это: пассажир, водитель, поездка, машина, адрес, оплата.</p>
+<p>По каждому слову три вопроса:</p>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Если «да»</th>
+<th>Если «нет»</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>У объекта есть свой id?</td>
+<td>сущность</td>
+<td>это поле другой сущности</td>
+</tr>
+<tr>
+<td>Он живёт дольше одного запроса?</td>
+<td>сущность</td>
+<td>это параметр</td>
+</tr>
+<tr>
+<td>О нём нужно помнить завтра?</td>
+<td>сущность</td>
+<td>вычисляемое значение</td>
+</tr>
+</tbody>
+</table>
+<p>Например:</p>
+<ul>
+<li><strong>Пассажир</strong> — да, id, живёт долго → сущность.</li>
+<li><strong>Поездка</strong> — да → сущность.</li>
+<li><strong>Адрес</strong> — если это просто строка в поездке, то поле. Если у адреса есть id и он
+  переиспользуется — сущность.</li>
+<li><strong>Расстояние</strong> — число, которое считается → не сущность.</li>
+</ul>
+<p>🔶 <strong>Правило новичка:</strong> сомневаетесь — делайте полем. Превратить поле в сущность потом проще,
+чем наоборот.</p>
+<p>🔧 Результат шага — 3–7 сущностей (ориентир, не норма). Если получилось 30, вы описали
+всю компанию, а не сервис.</p>
+<h3 id="-">Что такое агрегат и агрегат-корень</h3>
+<p><strong>Агрегат</strong> (<a href="#g-aggregate">подробнее</a>) — это сущность вместе с её «детьми», которые меняются
+только вместе с ней. <strong>Корень агрегата</strong> (<a href="#g-aggregate-root">подробнее</a>) — сама главная
+сущность, через которую ко всем детям обращаются снаружи.</p>
+<p>Пример: <strong>заказ</strong> и <strong>позиции заказа</strong>.</p>
+<ul>
+<li>Позиция не существует без заказа.</li>
+<li>Сумма заказа должна равняться сумме позиций — это правило проверяется целиком.</li>
+<li>Поэтому заказ и позиции — <strong>один агрегат</strong>, а заказ — его <strong>корень</strong>.</li>
+<li>Снаружи говорят «добавь позицию в заказ №5», а не «создай позицию сама по себе».</li>
+</ul>
+<p>Пример из такси: <strong>поездка</strong> — корень, её <strong>точки маршрута</strong> — часть агрегата.</p>
+<h3 id="_7">Как отличить часть агрегата от отдельной сущности</h3>
+<table>
+<thead>
+<tr>
+<th>Признак</th>
+<th>Часть агрегата</th>
+<th>Отдельная сущность</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Может существовать без родителя?</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+<tr>
+<td>Меняется только вместе с родителем?</td>
+<td>да</td>
+<td>нет</td>
+</tr>
+<tr>
+<td>Есть свой жизненный цикл (создаётся/удаляется сам)?</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+<tr>
+<td>Ищут ли её отдельно, по своему id?</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+</tbody>
+</table>
+<p>Пример: позиция заказа — часть. Купон и его использование — часть купона (использование не
+живёт без купона). А вот склад и заказ — отдельные сущности: склад живёт своей жизнью.</p>
+<p>🔶 <strong>Главное правило:</strong> одна транзакция меняет <strong>один агрегат</strong>. Если для операции нужно
+поменять два агрегата сразу, это делают не одной транзакцией, а двумя шагами и событием
+(<a href="#g-event">что такое событие</a>).</p>
+<p>Зачем это в проектировании: агрегаты определяют, где пройдут границы таблиц, транзакций и
+проверок. Ошибка здесь стоит дороже всего.</p>
+<hr />
+<h2 id="3">А3. Шаг третий: раздели на сервисы (или не разделяй)</h2>
+<p>Сервис — отдельная программа со своей базой. У этого есть цена: сеть, задержки, сбои.
+Поэтому сначала спросите: <strong>а нужен ли отдельный сервис?</strong></p>
+<p>Задайте 5 вопросов. Если на три из них ответ «нет» — делайте один сервис (монолит).
+Для маленькой системы это правильно, а не стыдно.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Пример «да»</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>У части <strong>свои данные</strong>, которые другим трогать нельзя?</td>
+<td>платежи</td>
+</tr>
+<tr>
+<td>2</td>
+<td>У части <strong>свой темп изменений</strong> (меняется чаще остальных)?</td>
+<td>лента рекомендаций</td>
+</tr>
+<tr>
+<td>3</td>
+<td>У части <strong>своя нагрузка</strong>, которую надо масштабировать отдельно?</td>
+<td>загрузка видео</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Части нужна <strong>своя база</strong> по требованиям (изоляция, безопасность)?</td>
+<td>медицинские данные</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Между частями <strong>можно жить без общей транзакции</strong>?</td>
+<td>уведомления</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 <strong>Правило:</strong> сервис — это граница между командами, а не между таблицами. Два сервиса,
+которые всегда меняются вместе, — это один сервис с лишней сетью.</p>
+<p>⛔ Частые ошибки:</p>
+<ul>
+<li>«сервис на каждую таблицу» — получится 20 сервисов и 20 баз;</li>
+<li>«общая база на два сервиса» — они станут одним сервисом, только хуже;</li>
+<li>«сначала микросервисы, потом разберёмся» — разбираться будет дорого.</li>
+</ul>
+<p>Для учебного проекта с 3–5 сущностями почти всегда правильный ответ: <strong>один сервис</strong>.</p>
+<hr />
+<h2 id="4">А4. Шаг четвёртый: правила, которые нельзя нарушать</h2>
+<p><strong>Инвариант</strong> (<a href="#g-invariant">подробнее</a>) — это <strong>правило, которое должно быть верно всегда</strong>, даже если два пользователя
+нажали кнопку одновременно.</p>
+<p>Спросите про каждую сущность:</p>
+<ol>
+<li>Что <strong>нельзя</strong> сделать дважды?</li>
+<li>Что <strong>нельзя</strong> сделать одновременно?</li>
+<li>Что <strong>обязано</strong> быть правдой после любого изменения?</li>
+</ol>
+<p>Примеры:</p>
+<table>
+<thead>
+<tr>
+<th>Сущность</th>
+<th>Инвариант</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Поездка</td>
+<td>у водителя не больше одной активной поездки</td>
+</tr>
+<tr>
+<td>Заказ</td>
+<td>сумма позиций равна итогу</td>
+</tr>
+<tr>
+<td>Бронь</td>
+<td>две брони одной комнаты не пересекаются по времени</td>
+</tr>
+<tr>
+<td>Пользователь</td>
+<td>email уникален</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 <strong>Зачем это нужно:</strong> именно инварианты определяют, где ставить уникальные индексы и
+блокировки. Если правило не записано, его негде проверить.</p>
+<p>Проверка: инвариант можно проверить одним SQL-запросом. Если нет — он сформулирован размыто.</p>
+<hr />
+<h2 id="5">А5. Шаг пятый: состояния</h2>
+<p>Почти у каждой сущности есть <strong>этапы жизни</strong> — <a href="#g-state">состояния</a>. Их надо нарисовать до кода, иначе в коде
+появятся случайные статусы вроде «ожидает_но_не_совсем».</p>
+<p>Делается таблицей: <strong>из какого состояния, каким действием, в какое, при каком условии</strong>.</p>
+<p>Пример для заказа такси:</p>
+<table>
+<thead>
+<tr>
+<th>Из</th>
+<th>Действие</th>
+<th>В</th>
+<th>Условие</th>
+<th>Что ещё происходит</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>—</td>
+<td>пассажир создал</td>
+<td>новый</td>
+<td>—</td>
+<td>ищем водителя</td>
+</tr>
+<tr>
+<td>новый</td>
+<td>водитель принял</td>
+<td>принят</td>
+<td>водитель свободен</td>
+<td>уведомить пассажира</td>
+</tr>
+<tr>
+<td>принят</td>
+<td>пассажир отменил</td>
+<td>отменён</td>
+<td>поездка не началась</td>
+<td>освободить водителя</td>
+</tr>
+<tr>
+<td>принят</td>
+<td>водитель начал</td>
+<td>в пути</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>в пути</td>
+<td>водитель завершил</td>
+<td>завершён</td>
+<td>—</td>
+<td>списать деньги</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:</p>
+<ul>
+<li>состояние — это <strong>enum</strong>, а не строка «на глаз»;</li>
+<li>переходы, которых нет в таблице, запрещены;</li>
+<li>у каждого перехода есть проверка условия — она станет кодом.</li>
+</ul>
+<p>🔶 <strong>Отдельный случай — вычисляемые состояния.</strong> Иногда состояние не меняют вручную, а оно
+следует из времени: бронь «завершена», когда прошло время окончания; поездка «в пути», пока
+не пришла команда. Такое состояние <strong>не хранят</strong> в колонке status, а считают при чтении
+(или обновляют фоновым джобом). Иначе придётся держать джоб, который каждую минуту меняет
+статусы, и он всё равно будет отставать.</p>
+<hr />
+<h2 id="6">А6. Шаг шестой: связи между сущностями</h2>
+<p>Три вида связей простыми словами:</p>
+<table>
+<thead>
+<tr>
+<th>Связь</th>
+<th>Что значит</th>
+<th>Пример</th>
+<th>Как в БД</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>один-к-одному</td>
+<td>у A ровно один B</td>
+<td>пользователь и его профиль</td>
+<td>FK с уникальным индексом</td>
+</tr>
+<tr>
+<td>один-ко-многим</td>
+<td>у A много B, у B один A</td>
+<td>клиент и его поездки</td>
+<td>FK в таблице B</td>
+</tr>
+<tr>
+<td>много-ко-многим</td>
+<td>у A много B, у B много A</td>
+<td>плейлисты и треки</td>
+<td>отдельная таблица-связка</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 <strong>Правило:</strong> связь «многие-ко-многим» всегда через отдельную таблицу, даже если кажется,
+что хватит списка в колонке.</p>
+<p>Для каждой связи ответьте: <strong>кто главный?</strong> Кто главный — тот и владелец данных, его нельзя
+удалить, пока есть зависимые (или удаляем каскадом, если зависимые без него не нужны).</p>
+<hr />
+<h2 id="7">А7. Шаг седьмой: звонок или письмо</h2>
+<p>Два способа общения между частями системы:</p>
+<ul>
+<li><strong>Звонок (синхронно, HTTP).</strong> Спросили — ждём ответ прямо сейчас. Просто, но если вызываемый
+  сервис упал, упадёт и наш запрос.</li>
+<li><strong>Письмо (асинхронно, <a href="#g-event">событие</a>).</strong> Отправили сообщение и забыли. Получатель прочитает, когда
+  сможет. Надёжнее, но ответа сразу нет.</li>
+</ul>
+<p>Выбирайте по таблице:</p>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да →</th>
+<th>Нет →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Пользователь ждёт ответ прямо сейчас?</td>
+<td>звонок</td>
+<td>письмо</td>
+</tr>
+<tr>
+<td>Допустима задержка 1–5 секунд?</td>
+<td>письмо</td>
+<td>звонок</td>
+</tr>
+<tr>
+<td>Потеря сообщения недопустима (деньги, права)?</td>
+<td>письмо + outbox</td>
+<td>можно звонок</td>
+</tr>
+<tr>
+<td>Получателей больше одного?</td>
+<td>письмо</td>
+<td>звонок</td>
+</tr>
+</tbody>
+</table>
+<p>Пример: «заказать поездку» — звонок (нужен ответ сейчас). «Поездка завершена» — письмо
+(оплата и аналитика подождут 2 секунды).</p>
+<hr />
+<h2 id="8">А8. Шаг восьмой: контракты (что видит клиент)</h2>
+<p><strong>Контракт</strong> (<a href="#g-contract">подробнее</a>) — это <strong>договор</strong>: какой адрес, что присылают, что получают в ответ, какие бывают
+ошибки. Пишется до кода, чтобы не переделывать клиентов.</p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Адрес</th>
+<th>Что присылают</th>
+<th>Что отвечаем</th>
+<th>Ошибки</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td>/api/v1/rides</td>
+<td>адрес, координаты</td>
+<td>поездка + id</td>
+<td>400, 401</td>
+</tr>
+<tr>
+<td>GET</td>
+<td>/api/v1/rides/{id}</td>
+<td>—</td>
+<td>поездка</td>
+<td>404</td>
+</tr>
+<tr>
+<td>GET</td>
+<td>/api/v1/rides</td>
+<td>—</td>
+<td>список + курсор</td>
+<td>400</td>
+</tr>
+<tr>
+<td>POST</td>
+<td>/api/v1/rides/{id}/cancel</td>
+<td>причина</td>
+<td>204</td>
+<td>404, 409</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:</p>
+<ul>
+<li>версия в адресе (/api/v1/...), чтобы можно было менять без поломки клиентов;</li>
+<li>список всегда с ограничением и курсором;</li>
+<li>ошибки в одном формате: message, errorCode, requestId;</li>
+<li>создание (POST) — с ключом <a href="#g-idempotency">идемпотентности</a>, чтобы двойной клик не создал два заказа.</li>
+</ul>
+<hr />
+<h2 id="9">А9. Шаг девятый: нагрузка (четыре числа)</h2>
+<p>Без этих чисел нельзя выбрать базу, индексы и кэш. Запишите хотя бы приблизительно:</p>
+<table>
+<thead>
+<tr>
+<th>Число</th>
+<th>Пример</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Запросов в секунду (обычно / в пике)</td>
+<td>50 / 500</td>
+<td>понять, нужен ли кэш</td>
+</tr>
+<tr>
+<td>Время ответа p99</td>
+<td>200 мс</td>
+<td>понять, где предел</td>
+</tr>
+<tr>
+<td>Сколько строк в год</td>
+<td>10 млн</td>
+<td>выбрать пагинацию</td>
+</tr>
+<tr>
+<td>Потеря данных допустима?</td>
+<td>нет</td>
+<td>выбрать outbox</td>
+</tr>
+</tbody>
+</table>
+<p>🔧 <strong>Правило большого пальца:</strong> если RPS меньше 100, а данных меньше миллиона строк —
+не усложняйте. Для систем с SLA или быстрым ростом это не аргумент.
+Одна база, один сервис, без кэша. Это не «плохо», это адекватно.</p>
+<hr />
+<h2 id="10-designmd">А10. Выход блока: заполни design.md</h2>
+<p>Скопируйте шаблон и заполните своими словами. Пустых полей быть не должно.</p>
+<pre><code class="language-markdown"># Сервис: &lt;название&gt;
+
+## Что делает
+- история 1
+- история 2
+
+## Сущности
+| Сущность | id | Ключевые поля |
+|---|---|---|
+
+## Связи
+| Кто | С кем | Тип | Кто главный |
+|---|---|---|---|
+
+## Инварианты
+- ...
+
+## Состояния
+| Из | Действие | В | Условие |
+|---|---|---|---|
+
+## Взаимодействия
+| Кто | Кого | Звонок/письмо | Почему |
+|---|---|---|---|
+
+## Контракты
+| Метод | Адрес | Вход | Выход | Ошибки |
+|---|---|---|---|---|
+
+## Нагрузка
+- RPS: 
+- p99: 
+- строк в год: 
+- потеря событий: 
+</code></pre>
+<hr />
+<h2 id="11">А11. Частые ошибки новичка</h2>
+<table>
+<thead>
+<tr>
+<th>Ошибка</th>
+<th>Как правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Начать с таблиц БД</td>
+<td>начать с действий пользователя</td>
+</tr>
+<tr>
+<td>Сразу 10 микросервисов</td>
+<td>один сервис, пока не появится причина делить</td>
+</tr>
+<tr>
+<td>Забыть про состояния</td>
+<td>таблица переходов до кода</td>
+</tr>
+<tr>
+<td>Придумать поля «на будущее»</td>
+<td>только то, что нужно историям</td>
+</tr>
+<tr>
+<td>Не записать инварианты</td>
+<td>3–5 правил, которые всегда верны</td>
+</tr>
+<tr>
+<td>Смешать звонки и письма без причины</td>
+<td>таблица А7</td>
+</tr>
+<tr>
+<td>Пропустить нагрузку</td>
+<td>четыре числа из А9</td>
+</tr>
+</tbody>
+</table>
+<h2 id="12">А12. Если сервисов несколько</h2>
+<p>Шаги А1–А11 написаны для одного сервиса. Когда сервисов 5–6, добавляются семь вещей.
+Пример целиком — <a href="cases/marketplace/README.md">маркетплейс</a>.</p>
+<h3 id="121">А12.1. Как получить список кандидатов</h3>
+<p>А2 даёт сущности, а не сервисы. Кандидаты получаются так:</p>
+<ol>
+<li>выписать существительные из историй;</li>
+<li>сгруппировать их по смыслу (товар и цена, заказ и позиции);</li>
+<li>каждую группу прогнать через 5 вопросов А3;</li>
+<li>группы, не прошедшие вопросы, — не сервисы, а часть другого.</li>
+</ol>
+<h3 id="122">А12.2. Таблица владения</h3>
+<p>Без неё начнётся «а давай прочитаем из чужой базы».</p>
+<table>
+<thead>
+<tr>
+<th>Данные</th>
+<th>Владелец</th>
+<th>Как получают другие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>пользователь, роли</td>
+<td>identity</td>
+<td>JWT + событие</td>
+</tr>
+<tr>
+<td>товар, цена</td>
+<td>catalog</td>
+<td>API + событие</td>
+</tr>
+<tr>
+<td>остаток</td>
+<td>inventory</td>
+<td>событие + API наличия</td>
+</tr>
+<tr>
+<td>заказ</td>
+<td>order</td>
+<td>API + события</td>
+</tr>
+<tr>
+<td>платёж</td>
+<td>payment</td>
+<td>события</td>
+</tr>
+</tbody>
+</table>
+<p>Правило: <strong>чужие данные не читаем из чужой БД.</strong> Только API или событие.</p>
+<h3 id="123">А12.3. Каталог событий системы</h3>
+<p>Одна таблица на всю систему, а не по одной в каждом сервисе.</p>
+<table>
+<thead>
+<tr>
+<th>Событие</th>
+<th>Издатель</th>
+<th>Потребители</th>
+<th>Ключ партиции</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>order.created</td>
+<td>order</td>
+<td>inventory, payment, notification</td>
+<td>orderId</td>
+</tr>
+<tr>
+<td>stock.reserved</td>
+<td>inventory</td>
+<td>order</td>
+<td>orderId</td>
+</tr>
+<tr>
+<td>payment.authorized</td>
+<td>payment</td>
+<td>order, notification</td>
+<td>orderId</td>
+</tr>
+</tbody>
+</table>
+<p>Правила: ключ = id агрегата, у события есть версия, новые поля только опциональные.</p>
+<h3 id="124">А12.4. Сага: кто оркестратор</h3>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Ответ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Сколько шагов в саге?</td>
+<td>3–5 — оркестратор проще</td>
+</tr>
+<tr>
+<td>Шаги независимы?</td>
+<td>можно хореографию</td>
+</tr>
+<tr>
+<td>Замешаны деньги?</td>
+<td>оркестратор: легче отлаживать и логировать</td>
+</tr>
+<tr>
+<td>Нужен таймаут на всю сагу?</td>
+<td>оркестратор</td>
+</tr>
+</tbody>
+</table>
+<p>Оркестратор — это сервис, который владеет главным агрегатом (обычно order). Он хранит
+состояние саги и решает, какой шаг следующий. Компенсации — в блоке К.</p>
+<h3 id="125-read-model">А12.5. Read model и денормализация</h3>
+<p>Иногда сервису нужны чужие данные для чтения. Тогда:</p>
+<ol>
+<li>выбирается владелец данных;</li>
+<li>владелец публикует событие изменения;</li>
+<li>потребитель хранит <strong>локальную read model</strong> и обновляет её из события;</li>
+<li>источник истины остаётся у владельца.</li>
+</ol>
+<p>Пример: каталог показывает наличие, но остатком владеет inventory. Каталог хранит
+product_stock_view и обновляет его по событию stock.changed.</p>
+<p>⛔ Денормализация без события синхронизации — это расхождение через месяц.</p>
+<h3 id="126-nfr">А12.6. Системный NFR</h3>
+<p>К NFR каждого сервиса добавляется общий:</p>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Пик RPS по системе</td>
+<td>сумма пиков</td>
+</tr>
+<tr>
+<td>Самое узкое место</td>
+<td>обычно самый читаемый сервис</td>
+</tr>
+<tr>
+<td>Бюджет задержки пользовательского запроса</td>
+<td>сколько тратит каждый вызов в цепочке</td>
+</tr>
+<tr>
+<td>Допустимое отставание событий</td>
+<td>секунды или минуты</td>
+</tr>
+</tbody>
+</table>
+<h3 id="127-system-designmd">А12.7. Шаблон system design.md</h3>
+<pre><code class="language-markdown"># Система: &lt;название&gt;
+
+## Сервисы
+| Сервис | Владеет | Ответственность |
+
+## Владение данными
+| Данные | Владелец | Как получают другие |
+
+## Взаимодействия
+| Кто -&gt; Кого | Звонок/письмо | Почему |
+
+## Каталог событий
+| Событие | Издатель | Потребители | Ключ |
+
+## Саги
+| Сага | Шаги | Компенсации | Оркестратор |
+
+## NFR системы
+| Метрика | Значение |
+</code></pre>
+<h3 id="128">А12.8. Правило объединения</h3>
+<p>Если два сервиса <strong>всегда меняются вместе</strong>, это один сервис. Признак: любая задача требует
+двух PR и синхронного релиза.</p>
+<p>✅ <strong>Чек-лист блока А:</strong>
+- [ ] выписаны истории пользователей (5–15)
+- [ ] найдены сущности, у каждой есть id
+- [ ] решено, один сервис или несколько, и почему
+- [ ] для каждой сущности записаны инварианты
+- [ ] у сущностей со сменой статусов есть таблица переходов
+- [ ] связи описаны и определён «главный»
+- [ ] для каждой пары частей выбран звонок или письмо
+- [ ] контракты записаны
+- [ ] четыре числа нагрузки записаны
+- [ ] design.md заполнен целиком</p>
+<hr />
+<h1 id="_8">Блок Б. Настройка проекта</h1>
+<h2 id="1_2">Б1. Структура</h2>
+<pre><code>service-name/
+├── build.gradle
+├── Dockerfile
+└── src/main/java/org/example/&lt;service&gt;/
+    ├── &lt;Service&gt;Application.java
+    ├── config/          # Security, Cache, Kafka, OpenAPI, S3
+    ├── controller/      # тонкий: валидация + вызов сервиса
+    ├── service/         # бизнес-логика и транзакции
+    ├── repository/      # только доступ к данным
+    ├── entity/          # JPA-сущности
+    ├── dto/             # record-ы запросов/ответов
+    ├── mapper/          # MapStruct
+    ├── client/          # вызовы других сервисов
+    ├── security/        # фильтры, JWT
+    ├── kafka/           # consumer/producer/outbox
+    └── exception/       # доменные исключения
+</code></pre>
+<p><strong>Правило слоёв:</strong> controller не знает про Entity, repository не знает про DTO,
+service не знает про HTTP.</p>
+<h2 id="2_1">Б2. Зависимости: что когда нужно</h2>
+<table>
+<thead>
+<tr>
+<th>Зависимость</th>
+<th>Обязательно?</th>
+<th>Когда да</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>spring-boot-starter-web</code></td>
+<td>✅</td>
+<td>сервис с HTTP</td>
+</tr>
+<tr>
+<td><code>spring-boot-starter-data-jpa</code></td>
+<td>✅</td>
+<td>есть БД</td>
+</tr>
+<tr>
+<td><code>spring-boot-starter-validation</code></td>
+<td>✅</td>
+<td>есть входные DTO</td>
+</tr>
+<tr>
+<td><code>spring-boot-starter-security</code></td>
+<td>✅</td>
+<td>есть приватные эндпоинты</td>
+</tr>
+<tr>
+<td><code>spring-boot-starter-actuator</code></td>
+<td>✅</td>
+<td>всегда</td>
+</tr>
+<tr>
+<td><code>micrometer-registry-prometheus</code></td>
+<td>✅</td>
+<td>всегда</td>
+</tr>
+<tr>
+<td><code>liquibase-core</code></td>
+<td>✅</td>
+<td>миграции (не <code>ddl-auto</code>)</td>
+</tr>
+<tr>
+<td><code>postgresql</code></td>
+<td>✅</td>
+<td>прод-БД</td>
+</tr>
+<tr>
+<td><code>spring-boot-starter-data-redis</code></td>
+<td>🔶</td>
+<td>есть кэш/rate limit/сессии</td>
+</tr>
+<tr>
+<td><code>spring-kafka</code></td>
+<td>🔶</td>
+<td>есть события</td>
+</tr>
+<tr>
+<td><code>mapstruct</code> + <code>lombok-mapstruct-binding</code></td>
+<td>🔶</td>
+<td>больше 3 маппингов</td>
+</tr>
+<tr>
+<td><code>springdoc-openapi-starter-webmvc-ui</code></td>
+<td>🔶</td>
+<td>публичное API</td>
+</tr>
+<tr>
+<td><code>micrometer-tracing-bridge-otel</code></td>
+<td>🔶</td>
+<td>есть трассировка</td>
+</tr>
+<tr>
+<td><code>spring-boot-testcontainers</code> + <code>testcontainers:postgresql</code></td>
+<td>✅</td>
+<td>интеграционные тесты</td>
+</tr>
+</tbody>
+</table>
+<p>⛔ <code>spring-boot-starter-data-rest</code> и <code>ddl-auto: update</code> — не использовать.</p>
+<h2 id="3_1">Б3. Конфигурация</h2>
+<p><code>application.yml</code> (минимум для прода):</p>
+<pre><code class="language-yaml">server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  tomcat:
+    accept-count: 200
+    max-connections: 10000
+
+spring:
+  application.name: ride-service
+  threads.virtual.enabled: ${VIRTUAL_THREADS:true}
+  lifecycle.timeout-per-shutdown-phase: 20s
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL:20}   # 🔧 пример; считать от max_connections БД
+      connection-timeout: 30000
+  jpa:
+    hibernate.ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus,metrics
+  endpoint.health.probes.enabled: true
+  metrics.distribution.percentiles-histogram.http.server.requests: true
+</code></pre>
+<p><strong>Про виртуальные потоки.</strong> При <code>spring.threads.virtual.enabled=true</code> Tomcat выполняет запросы
+на виртуальных потоках, и <code>threads.max</code> перестаёт быть ограничителем — его не нужно трогать.
+Ограничивают другие вещи: <code>max-connections</code>, пул БД (Hikari), таймауты внешних вызовов и память.
+Виртуальные потоки дают выигрыш только там, где время уходит на ожидание ввода-вывода,
+а не на вычисления.</p>
+<p><strong>Правила:</strong>
+- ни одного секрета в файле — только <code>${ENV}</code> без дефолта для паролей;
+- дефолты допустимы только для локального профиля;
+- <code>open-in-view: false</code> всегда (иначе соединение с БД живёт до сериализации JSON).</p>
+<h2 id="4-docker">Б4. Docker</h2>
+<pre><code class="language-dockerfile"># syntax=docker/dockerfile:1
+FROM gradle:8.14-jdk21 AS build
+ARG MODULE_NAME=music-service
+USER root
+WORKDIR /app
+ENV GRADLE_USER_HOME=/gradle-cache
+
+# сначала только build-файлы: слой зависимостей кэшируется отдельно от кода
+COPY settings.gradle build.gradle gradle.properties ./
+COPY common/build.gradle ./common/
+COPY ${MODULE_NAME}/build.gradle ./${MODULE_NAME}/
+
+RUN --mount=type=cache,target=/gradle-cache,sharing=locked \
+    gradle :${MODULE_NAME}:dependencies --no-daemon -q
+
+COPY common ./common
+COPY ${MODULE_NAME} ./${MODULE_NAME}
+
+RUN --mount=type=cache,target=/gradle-cache,sharing=locked \
+    gradle :${MODULE_NAME}:bootJar -x test --no-daemon
+
+FROM eclipse-temurin:21-jre-alpine
+ARG MODULE_NAME=music-service
+RUN addgroup -S app &amp;&amp; adduser -S -G app app
+WORKDIR /app
+COPY --from=build /app/${MODULE_NAME}/build/libs/*.jar app.jar
+RUN chown -R app:app /app
+USER app
+ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+</code></pre>
+<p><strong>Почему так:</strong> build-файлы копируются до исходников — слой зависимостей не пересобирается при
+каждом изменении кода. Кэш Gradle монтируется через cache mount. Финальный образ — JRE без
+инструментов сборки, процесс под непривилегированным пользователем. JVM в контейнере сама
+учитывает лимит памяти; <code>-XX:MaxRAMPercentage=75</code> можно добавить, если нужен явный предел.</p>
+<p><strong>Обязательно:</strong> non-root пользователь, <code>MaxRAMPercentage</code> вместо <code>-Xmx</code>,
+healthcheck на <code>/actuator/health/liveness</code>.</p>
+<h2 id="5_1">Б5. Наблюдаемость (ставится до первого эндпоинта)</h2>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Как</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>health</td>
+<td><code>/actuator/health/liveness</code>, <code>/readiness</code></td>
+<td>k8s-пробы</td>
+</tr>
+<tr>
+<td>метрики</td>
+<td><code>/actuator/prometheus</code></td>
+<td>RPS, p95/p99, ошибки, пул</td>
+</tr>
+<tr>
+<td>логи</td>
+<td>JSON в stdout, <code>requestId</code> в MDC</td>
+<td>разбор инцидента</td>
+</tr>
+<tr>
+<td>трейсы</td>
+<td>OTLP → Jaeger/Tempo</td>
+<td>где именно тормозит</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Минимальный набор метрик, на которые ставятся алерты:</strong></p>
+<pre><code class="language-promql">sum(rate(http_server_requests_seconds_count{status=~&quot;5..&quot;}[5m]))   # ошибки
+histogram_quantile(0.99, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))
+hikaricp_connections_pending                                        # очередь за соединением
+</code></pre>
+<h2 id="6_1">Б6. Безопасность (каркас)</h2>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да →</th>
+<th>Нет →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Есть внешние пользователи?</td>
+<td>JWT (access 15–60 мин + refresh)</td>
+<td>internal API key</td>
+</tr>
+<tr>
+<td>Нужны роли?</td>
+<td><code>roles</code> в токене + <code>@PreAuthorize</code></td>
+<td><code>isAuthenticated()</code></td>
+</tr>
+<tr>
+<td>Есть вызовы между сервисами?</td>
+<td><code>X-Internal-Token</code> + отдельный путь <code>/internal/**</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Есть публичные эндпоинты?</td>
+<td>явный whitelist в SecurityConfig</td>
+<td><code>anyRequest().authenticated()</code></td>
+</tr>
+<tr>
+<td>Принимаете файлы?</td>
+<td>лимит размера + проверка MIME</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>⛔ Нельзя: <code>permitAll()</code> на <code>/actuator/**</code> в интернете; доверие <code>X-User-*</code> от клиента;
+одинаковый секрет для JWT и internal-ключа.</p>
+<h2 id="7-ci">Б7. CI</h2>
+<p>Минимум (GitHub Actions): build + unit-тесты → integration-тесты (Testcontainers) →
+сборка образов с тегом коммита → валидация манифестов. Деплой — отдельным шагом,
+только после зелёных тестов.</p>
+<p>✅ Чек-лист блока Б:
+- [ ] проект собирается одной командой
+- [ ] <code>ddl-auto: validate</code>, схема — только Liquibase
+- [ ] есть health/readiness и метрики
+- [ ] секреты только из окружения
+- [ ] Docker-образ под non-root
+- [ ] CI зелёный на пустом проекте
+- [ ] логи содержат requestId</p>
+<hr />
+<h1 id="_9">Блок В. Данные: от таблицы к коду</h1>
+<h2 id="0_2">В0. Порядок работы</h2>
+<p>Для каждой таблицы:</p>
+<ol>
+<li>выписать все поля <strong>словами</strong> (что бизнес хочет хранить);</li>
+<li>прогнать каждое поле через дерево вопросов В2;</li>
+<li>получить тип, ограничения, индекс;</li>
+<li>сгенерировать changeset (В6);</li>
+<li>сгенерировать сущность (В7);</li>
+<li>проверить чек-листом В8.</li>
+</ol>
+<h2 id="1_3">В1. Карточка таблицы</h2>
+<pre><code>Таблица: rides
+Владелец: ride-service
+Назначение: поездки
+Объём: 10 млн строк / год
+Режим: OLTP, чтение 10:1 к записи
+Удаление: soft delete
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Поле</th>
+<th>Смысл</th>
+<th>Тип</th>
+<th>Null</th>
+<th>Уникально</th>
+<th>FK</th>
+<th>Индекс</th>
+<th>Причина</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>идентификатор</td>
+<td>bigint</td>
+<td>нет</td>
+<td>да</td>
+<td>—</td>
+<td>PK</td>
+<td>—</td>
+</tr>
+<tr>
+<td>client_id</td>
+<td>кто заказал</td>
+<td>bigint</td>
+<td>нет</td>
+<td>нет</td>
+<td>users.id</td>
+<td>да</td>
+<td>поиск поездок клиента</td>
+</tr>
+<tr>
+<td>status</td>
+<td>состояние</td>
+<td>varchar(20)</td>
+<td>нет</td>
+<td>нет</td>
+<td>—</td>
+<td>частичный</td>
+<td>фильтр активных</td>
+</tr>
+<tr>
+<td>price</td>
+<td>стоимость</td>
+<td>numeric(19,2)</td>
+<td>нет</td>
+<td>нет</td>
+<td>—</td>
+<td>нет</td>
+<td>не фильтруем</td>
+</tr>
+<tr>
+<td>created_at</td>
+<td>создано</td>
+<td>timestamptz</td>
+<td>нет</td>
+<td>нет</td>
+<td>—</td>
+<td>да</td>
+<td>сортировка</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2_2">В2. Дерево решений по каждому полю</h2>
+<p>Идите по вопросам сверху вниз. Первый «да» даёт действие, дальше — только уточнения.</p>
+<h3 id="1_4">Вопрос 1. Это первичный ключ?</h3>
+<ul>
+<li><strong>Да</strong> → выберите:</li>
+<li>обычная таблица, один инстанс → <code>bigint GENERATED BY DEFAULT AS IDENTITY</code>;</li>
+<li>данные создаются на клиенте / могут сливаться из разных источников / id нельзя угадывать →
+    <code>uuid</code> <strong>версии 7</strong> (время + случайность, дружелюбен к B-tree).
+    В PostgreSQL 16 функции <code>uuidv7()</code> нет: нужно расширение <code>pg_uuidv7</code> или генерация
+    в приложении; встроенная появилась в PostgreSQL 18.</li>
+<li>⛔ UUIDv4 как PK в Postgres — случайные вставки в середину индекса, раздувание и медленные записи.</li>
+<li><strong>Нет</strong> → к вопросу 2.</li>
+</ul>
+<h3 id="2_3">Вопрос 2. Поле ссылается на другую таблицу?</h3>
+<ul>
+<li><strong>Да</strong> →</li>
+<li>добавить FK-constraint;</li>
+<li><code>ON DELETE</code>: <code>RESTRICT</code> по умолчанию; <code>CASCADE</code> — только если это часть агрегата
+    (строки не имеют смысла без родителя); <code>SET NULL</code> — только для nullable;</li>
+<li><strong>обязательно индекс на FK</strong> (Postgres не создаёт его автоматически) — иначе удаление
+    родителя сканирует всю таблицу. Это исключение из правила «индекс только под запрос»:
+    индекс на FK нужен для проверки ссылочности, а не для выборки;</li>
+<li>в JPA — <code>@ManyToOne(fetch = LAZY)</code> или просто <code>Long</code>-колонка, если связь не нужна.</li>
+<li><strong>Нет</strong> → к вопросу 3.</li>
+</ul>
+<h3 id="3_2">Вопрос 3. Значение может отсутствовать по бизнесу?</h3>
+<ul>
+<li><strong>Да</strong> → <code>NULL</code> разрешён, но:</li>
+<li>выбрать одно представление пустоты: <code>NULL</code> или пустая строка, не оба;</li>
+<li>в коде не возвращать <code>null</code> наружу — <code>Optional</code>/пустой список/дефолт.</li>
+<li><strong>Нет</strong> → <code>NOT NULL</code> + <code>DEFAULT</code> только если есть осмысленное значение по умолчанию.</li>
+</ul>
+<h3 id="4_1">Вопрос 4. Значение должно быть уникальным?</h3>
+<ul>
+<li><strong>Да</strong> →</li>
+<li><code>UNIQUE</code> constraint (он же создаёт индекс, отдельный не нужен);</li>
+<li>если таблица с soft delete — <strong>частичный</strong> уникальный индекс
+    <code>WHERE deleted_at IS NULL</code>, иначе удалённая запись блокирует создание новой;</li>
+<li>в коде — обрабатывать <code>DataIntegrityViolationException</code> → 409, а не проверять <code>exists</code> заранее.</li>
+<li><strong>Нет</strong> → к вопросу 5.</li>
+</ul>
+<h3 id="5-where-join-order-by">Вопрос 5. По полю будет WHERE / JOIN / ORDER BY?</h3>
+<ul>
+<li><strong>Да</strong> → нужен индекс. Правила порядка колонок:
+  1. сначала колонки с равенством (<code>=</code>),
+  2. затем диапазон (<code>&gt;</code>, <code>BETWEEN</code>),
+  3. затем сортировка (<code>ORDER BY</code>).
+  Составной индекс <code>(status, created_at)</code> покрывает <code>WHERE status = ? ORDER BY created_at</code>.</li>
+<li><strong>Нет</strong> → индекс не нужен. ⛔ «На всякий случай» не индексируем.</li>
+</ul>
+<h3 id="6_2">Вопрос 6. Нужен поиск по подстроке/тексту?</h3>
+<ul>
+<li><strong>Да</strong> →</li>
+<li>подстрока/опечатки → <code>pg_trgm</code> + <code>GIN (column gin_trgm_ops)</code>, запрос <code>ILIKE '%...%'</code>;</li>
+<li>полнотекст → <code>tsvector</code> + <code>GIN</code>, запрос <code>@@ to_tsquery</code>;</li>
+<li>⛔ обычный B-tree не ускоряет <code>LIKE '%x%'</code>.</li>
+<li><strong>Нет</strong> → обычный B-tree, если поле в фильтрах.</li>
+</ul>
+<h3 id="7_1">Вопрос 7. Это деньги?</h3>
+<ul>
+<li><strong>Да</strong> → <code>numeric(19,2)</code> (или <code>numeric(19,4)</code> для курсов), валюта — отдельной колонкой
+  <code>char(3)</code>. ⛔ <code>float</code>/<code>double</code> для денег.</li>
+<li><strong>Нет</strong> → к вопросу 8.</li>
+</ul>
+<h3 id="8_1">Вопрос 8. Это момент времени?</h3>
+<ul>
+<li><strong>Да</strong> → <code>timestamptz</code>, в Java <code>Instant</code>, хранить UTC.</li>
+<li>«дата без времени» (день рождения) → <code>date</code>;</li>
+<li>«время в конкретной зоне» (слот такси) → <code>timestamptz</code> + <code>zone_id</code> отдельно.</li>
+<li>«рабочие часы офиса» (переговорки) → храните <code>timestamptz</code>, а часовой пояс офиса —
+    отдельным полем у комнаты/офиса, иначе летом и зимой слоты «съедут».</li>
+<li><strong>Нет</strong> → к вопросу 9.</li>
+</ul>
+<h3 id="9_1">Вопрос 9. Это состояние/тип из фиксированного набора?</h3>
+<ul>
+<li><strong>Да</strong> → <code>varchar(20)</code> + <code>CHECK (status IN (...))</code> или справочная таблица, если набор будет
+  расширяться. В Java — <code>enum</code> + <code>@Enumerated(EnumType.STRING)</code>.
+  ⛔ нативный Postgres <code>enum</code> — больно менять, ⛔ ordinal в БД.</li>
+<li><strong>Нет</strong> → к вопросу 10.</li>
+</ul>
+<h3 id="10">Вопрос 10. Это гибкие атрибуты неизвестной структуры?</h3>
+<ul>
+<li><strong>Да</strong> → <code>jsonb</code> + <code>GIN</code> только если по нему фильтруете; иначе просто <code>jsonb</code> без индекса.
+  ⛔ не складывать в jsonb поля, по которым есть JOIN/агрегации.</li>
+<li><strong>Нет</strong> → к вопросу 11.</li>
+</ul>
+<h3 id="11_1">Вопрос 11. Это файл/бинарник?</h3>
+<ul>
+<li><strong>Да</strong> → в БД только ключ (<code>varchar</code>) + метаданные (размер, MIME, checksum), сам файл — в S3.</li>
+<li><strong>Нет</strong> → к вопросу 12.</li>
+</ul>
+<h3 id="12_1">Вопрос 12. Это персональные данные или секрет?</h3>
+<ul>
+<li><strong>Да</strong> →</li>
+<li>пароль — только хэш (BCrypt/Argon2), никогда не хранить и не логировать;</li>
+<li>PII — минимизировать, маскировать в логах, при необходимости шифровать колонку;</li>
+<li>токены — хранить хэш, не сам токен.</li>
+<li><strong>Нет</strong> → к вопросу 13.</li>
+</ul>
+<h3 id="13">Вопрос 13. Это интервал времени (начало и конец)?</h3>
+<ul>
+<li><strong>Да</strong> → правило «интервалы не пересекаются» проверяется <strong>ограничением БД</strong>, а не кодом:
+  <code>EXCLUDE USING gist (room_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &amp;&amp;)</code>.
+  Подробнее — В4.5.</li>
+<li><strong>Нет</strong> → к вопросу 14.</li>
+</ul>
+<h3 id="14">Вопрос 14. Нужна защита от параллельных изменений?</h3>
+<ul>
+<li><strong>Да</strong> → <code>version bigint</code> + <code>@Version</code> (оптимистичная блокировка) — для сущностей, которые
+  редактируются из UI.</li>
+<li><strong>Нет</strong> → ничего.</li>
+</ul>
+<h3 id="15">Вопрос 15. Это счётчик, у которого есть предел?</h3>
+<ul>
+<li><strong>Да</strong> → два действия:
+  1. ограничение в БД: <code>check (used_count &lt;= max_uses)</code>;
+  2. изменение только атомарной операцией (см. Г8), а не «прочитали и записали».</li>
+<li><strong>Нет</strong> → ничего.</li>
+</ul>
+<h2 id="3_3">В3. Типы: быстрая таблица</h2>
+<table>
+<thead>
+<tr>
+<th>Смысл</th>
+<th>Postgres</th>
+<th>Java</th>
+<th>Замечание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td><code>bigint identity</code> / <code>uuid</code></td>
+<td><code>Long</code> / <code>UUID</code></td>
+<td>UUID v7</td>
+</tr>
+<tr>
+<td>короткая строка</td>
+<td><code>varchar(n)</code></td>
+<td><code>String</code></td>
+<td><code>n</code> осмысленный, не 255 по привычке</td>
+</tr>
+<tr>
+<td>длинный текст</td>
+<td><code>text</code></td>
+<td><code>String</code></td>
+<td>ограничение — в валидации</td>
+</tr>
+<tr>
+<td>деньги</td>
+<td><code>numeric(19,2)</code></td>
+<td><code>BigDecimal</code></td>
+<td>+ <code>char(3)</code> валюта</td>
+</tr>
+<tr>
+<td>счётчик</td>
+<td><code>bigint</code>/<code>int</code></td>
+<td><code>long</code>/<code>int</code></td>
+<td>не <code>Integer</code> для сумм</td>
+</tr>
+<tr>
+<td>момент</td>
+<td><code>timestamptz</code></td>
+<td><code>Instant</code></td>
+<td>UTC</td>
+</tr>
+<tr>
+<td>дата</td>
+<td><code>date</code></td>
+<td><code>LocalDate</code></td>
+<td>без зоны</td>
+</tr>
+<tr>
+<td>статус</td>
+<td><code>varchar(20)</code></td>
+<td><code>enum</code></td>
+<td>STRING-маппинг</td>
+</tr>
+<tr>
+<td>флаг</td>
+<td><code>boolean</code></td>
+<td><code>boolean</code></td>
+<td>индекс только частичный</td>
+</tr>
+<tr>
+<td>атрибуты</td>
+<td><code>jsonb</code></td>
+<td><code>JsonNode</code>/record</td>
+<td>без JOIN</td>
+</tr>
+<tr>
+<td>файл</td>
+<td><code>varchar(500)</code> ключ</td>
+<td><code>String</code></td>
+<td>S3</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4_2">В4. Индексы: правила</h2>
+<p><strong>Ставить:</strong>
+- на FK — всегда;
+- на колонки <code>WHERE</code>/<code>JOIN</code>/<code>ORDER BY</code> из реальных запросов (см. блок Г);
+- частичный <code>WHERE deleted_at IS NULL</code> для soft-delete таблиц;
+- <code>UNIQUE</code> вместо отдельного индекса;
+- GIN для <code>jsonb</code>/<code>trgm</code>/<code>tsvector</code>.</p>
+<p><strong>Не ставить:</strong>
+- на <code>boolean</code> без частичного условия (низкая селективность);
+- «на будущее» — каждый индекс замедляет вставку и занимает место;
+- дублирующие: <code>(a)</code> при наличии <code>(a, b)</code> не нужен.</p>
+<p><strong>Проверка:</strong> для каждого индекса должен существовать запрос, который его использует.
+Если запроса нет — индекса быть не должно.</p>
+<h2 id="45-check-unique-exclude">В4.5. Ограничения целостности: CHECK, UNIQUE, EXCLUDE</h2>
+<p>Три способа запретить плохие данные <strong>на уровне базы</strong>, а не в коде:</p>
+<table>
+<thead>
+<tr>
+<th>Ограничение</th>
+<th>Что запрещает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CHECK</code></td>
+<td>значение вне допустимого набора</td>
+<td><code>ends_at &gt; starts_at</code>, <code>status in (...)</code></td>
+</tr>
+<tr>
+<td><code>UNIQUE</code></td>
+<td>дубликаты</td>
+<td>email, <code>(user_id, room_id)</code></td>
+</tr>
+<tr>
+<td><code>EXCLUDE</code></td>
+<td>пересечение диапазонов</td>
+<td>две активные брони одной комнаты</td>
+</tr>
+</tbody>
+</table>
+<h3 id="exclude">EXCLUDE: запрет пересечений</h3>
+<p>Когда нужно: брони, аренда, расписания, слоты, любые «интервалы не должны накладываться».</p>
+<pre><code class="language-sql">create extension if not exists btree_gist;
+
+alter table bookings
+    add constraint ex_bookings_room_period
+    exclude using gist (
+        room_id with =,
+        tstzrange(starts_at, ends_at, '[)') with &amp;&amp;
+    ) where (status = 'ACTIVE');
+</code></pre>
+<p>Разбор по частям:</p>
+<ul>
+<li><code>btree_gist</code> — расширение, чтобы GiST умел сравнивать обычные числа (<code>room_id</code>);</li>
+<li><code>room_id with =</code> — сравниваем комнаты на равенство;</li>
+<li><code>tstzrange(...) with &amp;&amp;</code> — проверяем, что диапазоны времени <strong>пересекаются</strong>;</li>
+<li><code>'[)'</code> — интервал полуоткрытый: 10:00–11:00 и 11:00–12:00 <strong>не</strong> пересекаются;</li>
+<li><code>where (status = 'ACTIVE')</code> — отменённые брони не мешают новым.</li>
+</ul>
+<p>🔶 <strong>Важно:</strong> проверка в коде («сначала SELECT, потом INSERT») гонку не ловит: два запроса
+одновременно увидят «свободно» и оба вставят. Ловит только ограничение БД.</p>
+<p>В коде такое нарушение приходит как <code>DataIntegrityViolationException</code> (SQLState <code>23P01</code>) —
+его надо маппить в <code>409 Conflict</code>, а не в <code>500</code>.</p>
+<h2 id="5-soft-delete">В5. Soft delete, аудит, версии</h2>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Пользователь должен «удалять», но данные нужны?</td>
+<td><code>deleted_at timestamptz</code> + <code>@SQLRestriction("deleted_at is null")</code> + частичные индексы</td>
+</tr>
+<tr>
+<td>Нужно знать, когда создано/изменено?</td>
+<td><code>created_at</code>, <code>updated_at</code> + <code>@PrePersist</code>/<code>@PreUpdate</code></td>
+</tr>
+<tr>
+<td>Нужно знать, кто изменил?</td>
+<td><code>created_by</code>, <code>updated_by</code> (из токена)</td>
+</tr>
+<tr>
+<td>Параллельное редактирование?</td>
+<td><code>version bigint</code> + <code>@Version</code></td>
+</tr>
+<tr>
+<td>История изменений обязательна?</td>
+<td>отдельная audit-таблица или события</td>
+</tr>
+</tbody>
+</table>
+<p>⛔ Soft delete без фильтра в запросах = удалённые данные внезапно возвращаются в выдаче.</p>
+<h2 id="6-liquibase">В6. Liquibase</h2>
+<p>Правила:
+- один changeset = одно логическое изменение;
+- <code>id</code> — <code>NNN-краткое-имя</code>, <code>author</code> — тот, кто пишет;
+- <strong>никогда</strong> не менять применённый changeset — только новый;
+- <code>rollback</code> для всего, что может понадобиться откатить;
+- индексы и FK — отдельными changeset или внутри <code>createTable</code> (для новых таблиц);
+- если нужен <code>pg_trgm</code> или <code>btree_gist</code> — создайте расширение отдельным changeset
+  (<code>CREATE EXTENSION IF NOT EXISTS ...</code>), иначе миграция упадёт на чистой базе.</p>
+<pre><code class="language-xml">&lt;changeSet id=&quot;003-01-rides&quot; author=&quot;dev&quot;&gt;
+    &lt;preConditions onFail=&quot;MARK_RAN&quot;&gt;
+        &lt;not&gt;&lt;tableExists tableName=&quot;rides&quot;/&gt;&lt;/not&gt;
+    &lt;/preConditions&gt;
+    &lt;createTable tableName=&quot;rides&quot;&gt;
+        &lt;column name=&quot;id&quot; type=&quot;bigint&quot; autoIncrement=&quot;true&quot;&gt;
+            &lt;constraints primaryKey=&quot;true&quot; nullable=&quot;false&quot;/&gt;
+        &lt;/column&gt;
+        &lt;column name=&quot;client_id&quot; type=&quot;bigint&quot;&gt;
+            &lt;constraints nullable=&quot;false&quot;
+                         foreignKeyName=&quot;fk_rides_client&quot;
+                         referencedTableName=&quot;users&quot;
+                         referencedColumnNames=&quot;id&quot;/&gt;
+        &lt;/column&gt;
+        &lt;column name=&quot;status&quot; type=&quot;varchar(20)&quot;&gt;
+            &lt;constraints nullable=&quot;false&quot;/&gt;
+        &lt;/column&gt;
+        &lt;column name=&quot;price&quot; type=&quot;numeric(19,2)&quot;&gt;
+            &lt;constraints nullable=&quot;false&quot;/&gt;
+        &lt;/column&gt;
+        &lt;column name=&quot;created_at&quot; type=&quot;timestamptz&quot; defaultValueComputed=&quot;now()&quot;&gt;
+            &lt;constraints nullable=&quot;false&quot;/&gt;
+        &lt;/column&gt;
+        &lt;column name=&quot;updated_at&quot; type=&quot;timestamptz&quot; defaultValueComputed=&quot;now()&quot;&gt;
+            &lt;constraints nullable=&quot;false&quot;/&gt;
+        &lt;/column&gt;
+        &lt;column name=&quot;deleted_at&quot; type=&quot;timestamptz&quot;/&gt;
+    &lt;/createTable&gt;
+    &lt;createIndex tableName=&quot;rides&quot; indexName=&quot;ix_rides_client_created&quot;&gt;
+        &lt;column name=&quot;client_id&quot;/&gt;
+        &lt;column name=&quot;created_at&quot;/&gt;
+    &lt;/createIndex&gt;
+    &lt;sql&gt;alter table rides add constraint ck_rides_status
+         check (status in ('requested','accepted','started','finished','cancelled'))&lt;/sql&gt;
+&lt;/changeSet&gt;
+</code></pre>
+<h2 id="7-jpa-">В7. JPA-сущность</h2>
+<pre><code class="language-java">@Entity
+@Table(name = &quot;rides&quot;)
+@SQLRestriction(&quot;deleted_at is null&quot;)
+@Getter @Setter
+public class Ride extends AuditableEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = &quot;client_id&quot;, nullable = false)
+    private Long clientId;               // FK без связи, если объект не нужен
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private RideStatus status;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal price;
+
+    @Version
+    private Long version;
+}
+</code></pre>
+<p>Правила:
+- <code>@ManyToOne(fetch = LAZY)</code> всегда; <code>EAGER</code> — только если правда нужен всегда (почти никогда);
+- <code>equals/hashCode</code> — либо не переопределять, либо по id и только для сохранённых сущностей;
+- <code>@Enumerated(STRING)</code>, никогда <code>ORDINAL</code>;
+- <code>@Column(nullable=false, length=...)</code> повторяет БД — чтобы <code>validate</code> не падал;
+- имена колонок — snake_case явно, не полагаться на стратегию.</p>
+<h2 id="8-">В8. Чек-лист блока В</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="1"><span>у каждого поля есть ответы на вопросы В2 (записаны)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="2"><span>нет <code>varchar(255)</code> «по привычке»</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="3"><span>все FK имеют индекс</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="4"><span>уникальность учитывает soft delete</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="5"><span>деньги — <code>numeric</code>, не <code>float</code></span></label></li>
+<li class="task"><label><input type="checkbox" data-task="6"><span>время — <code>timestamptz</code>, в Java <code>Instant</code></span></label></li>
+<li class="task"><label><input type="checkbox" data-task="7"><span>статусы — enum + CHECK</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="8"><span>нет индексов «на будущее»</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="9"><span>changeset неизменяем, есть rollback там, где нужно</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="10"><span><code>ddl-auto: validate</code> проходит на чистой БД</span></label></li>
+</ul>
+<hr />
+<h1 id="_10">Блок Г. Репозиторий: от сценария к запросу</h1>
+<h2 id="1_5">Г1. Из сценариев в запросы</h2>
+<p>Выпишите все операции, которые нужны API. Для каждой — запрос.</p>
+<table>
+<thead>
+<tr>
+<th>Use-case</th>
+<th>Запрос</th>
+<th>Индекс</th>
+<th>Частота</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«мои поездки»</td>
+<td><code>where client_id = ? order by created_at desc limit ?</code></td>
+<td><code>(client_id, created_at)</code></td>
+<td>высокая</td>
+</tr>
+<tr>
+<td>«активные поездки»</td>
+<td><code>where status in (...) and city_id = ?</code></td>
+<td><code>(city_id, status)</code> частичный</td>
+<td>средняя</td>
+</tr>
+<tr>
+<td>«поездка по id»</td>
+<td><code>where id = ?</code></td>
+<td>PK</td>
+<td>высокая</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 <strong>Правило:</strong> если запроса нет в этой таблице — индекса быть не должно. Если индекс есть, но
+запроса нет — удалите индекс.</p>
+<h2 id="2_4">Г2. Чем писать запрос</h2>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Инструмент</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Простое условие по 1–3 полям, сортировка</td>
+<td>derived query: <code>findByClientIdOrderByCreatedAtDesc</code></td>
+</tr>
+<tr>
+<td>Нужна проекция (2–3 колонки)</td>
+<td><code>@Query</code> + interface-projection</td>
+</tr>
+<tr>
+<td>Сложный JOIN/CTE/<code>FOR UPDATE</code></td>
+<td><code>@Query(nativeQuery = true)</code></td>
+</tr>
+<tr>
+<td>Массовая вставка/обновление, batch</td>
+<td><code>JdbcTemplate</code></td>
+</tr>
+<tr>
+<td>Keyset-пагинация</td>
+<td><code>@Query</code> со <code>Slice</code>, не <code>Page</code></td>
+</tr>
+</tbody>
+</table>
+<p>⛔ <code>findAll()</code> в проде — только для справочников &lt; 1000 строк.
+⛔ <code>Page&lt;T&gt;</code> для больших таблиц — он делает <code>count(*)</code> на каждый запрос.</p>
+<h2 id="3-offset-keyset">Г3. Пагинация: offset или keyset</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Да</th>
+<th>Нет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Таблица больше ~1 млн строк или будет?</td>
+<td>keyset</td>
+<td>offset ок</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Нужен переход на произвольную страницу («стр. 17»)?</td>
+<td>offset</td>
+<td>keyset</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Данные часто меняются (вставки в середину сортировки)?</td>
+<td>keyset</td>
+<td>offset ок</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Нужен точный <code>total</code>?</td>
+<td>offset (+ отдельный count, кэшируемый)</td>
+<td>keyset</td>
+</tr>
+</tbody>
+</table>
+<p>Keyset-шаблон:</p>
+<pre><code class="language-java">@Query(&quot;&quot;&quot;
+        select m from Music m
+        where (:cursor is null or m.id &gt; :cursor)
+        order by m.id
+        &quot;&quot;&quot;)
+Slice&lt;Music&gt; findPage(@Param(&quot;cursor&quot;) Long cursor, Pageable pageable);
+</code></pre>
+<p>Ответ API:</p>
+<pre><code class="language-json">{ &quot;items&quot;: [...], &quot;nextCursor&quot;: 12345, &quot;hasMore&quot;: true }
+</code></pre>
+<p>⛔ keyset по неуникальной колонке без второго ключа — потеря/дубли строк на границе.
+Если сортировка по неуникальному полю (например, <code>starts_at</code>), курсор делайте составным:
+<code>(starts_at, id)</code> и условие <code>(starts_at, id) &lt; (:cursorTime, :cursorId)</code>.
+Индекс — <code>(user_id, starts_at desc, id desc)</code>.</p>
+<h2 id="35">Г3.5. Запросы по интервалам</h2>
+<p>Если сущность — интервал времени (бронь, смена, аренда), запрос «что занято с 10 до 11»
+выглядит так:</p>
+<pre><code class="language-sql">where starts_at &lt; :to and ends_at &gt; :from
+</code></pre>
+<p>Два условия, а не <code>between</code> — иначе теряются интервалы, начавшиеся раньше.</p>
+<table>
+<thead>
+<tr>
+<th>Вариант</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>обычный индекс <code>(room_id, starts_at)</code></td>
+<td>немного строк на комнату, точный фильтр по комнате</td>
+</tr>
+<tr>
+<td>GiST <code>tstzrange</code> (он же EXCLUDE)</td>
+<td>много строк, частые запросы «пересечение»</td>
+</tr>
+<tr>
+<td>два запроса: сначала занятые, потом свободные</td>
+<td>нужен список свободных слотов</td>
+</tr>
+</tbody>
+</table>
+<p>Для «свободных слотов» обычно делают отдельный запрос: сгенерировать сетку времени
+(<code>generate_series</code>) и вычесть занятые — это read-model, его можно кэшировать на 10–30 секунд.</p>
+<h2 id="4-n1">Г4. N+1: как обнаружить и убрать</h2>
+<p>Признак: в логах SQL один запрос на список + N запросов на элементы.</p>
+<table>
+<thead>
+<tr>
+<th>Причина</th>
+<th>Лечение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@OneToMany</code>/<code>@ManyToOne</code> EAGER</td>
+<td><code>LAZY</code> + <code>@EntityGraph</code> точечно</td>
+</tr>
+<tr>
+<td>обход ленивой коллекции в цикле</td>
+<td><code>join fetch</code> в запросе списка</td>
+</tr>
+<tr>
+<td><code>@ElementCollection</code></td>
+<td>вынести в отдельную сущность или проекцию</td>
+</tr>
+<tr>
+<td>маппинг в цикле с обращением к связи</td>
+<td>DTO-проекция сразу из запроса</td>
+</tr>
+</tbody>
+</table>
+<p>Проверка: <code>spring.jpa.show-sql</code> + счётчик запросов в тесте (<code>hibernate.generate_statistics</code>).</p>
+<h2 id="5_2">Г5. Блокировки</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Две транзакции могут изменить одну строку?</td>
+<td><code>@Version</code> (оптимистичная) для UI</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Нужно гарантировать порядок прямо сейчас (списание баланса)?</td>
+<td><code>SELECT ... FOR UPDATE</code> (пессимистичная), короткая транзакция</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Это очередь задач (outbox, задания)?</td>
+<td><code>FOR UPDATE SKIP LOCKED</code> батчем</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Допустима потеря обновления?</td>
+<td>ничего не делать (редко допустимо)</td>
+</tr>
+</tbody>
+</table>
+<p>⛔ Пессимистичная блокировка вокруг сетевого вызова — гарантированный дедлок под нагрузкой.</p>
+<h2 id="7_2">Г7. Грабли репозитория (из практики)</h2>
+<table>
+<thead>
+<tr>
+<th>Ошибка</th>
+<th>Что происходит</th>
+<th>Как правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>and b.status = 'ACTIVE'</code> в JPQL</td>
+<td>Hibernate падает на старте: enum нельзя сравнить со строкой</td>
+<td>параметр <code>:status</code> типа enum</td>
+</tr>
+<tr>
+<td><code>:cursor is null or ...</code> с <code>Instant</code></td>
+<td>Postgres иногда не выводит тип null-параметра</td>
+<td>привести тип или разбить на два метода</td>
+</tr>
+<tr>
+<td>курсор по неуникальному полю</td>
+<td>дубли и пропуски на границе</td>
+<td>составной <code>(time, id)</code></td>
+</tr>
+<tr>
+<td><code>Limit</code> без импорта</td>
+<td>не компилируется</td>
+<td><code>org.springframework.data.domain.Limit</code></td>
+</tr>
+<tr>
+<td><code>Slice</code> вместо <code>Page</code>, когда count не нужен</td>
+<td>лишний <code>count(*)</code> на каждый запрос</td>
+<td><code>Slice</code>/<code>Limit</code></td>
+</tr>
+<tr>
+<td>нативный запрос без <code>nativeQuery = true</code></td>
+<td>JPQL не понимает SQL-функции</td>
+<td>явно указать</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8_2">Г8. Атомарные операции: счётчики и лимиты</h2>
+<p>Если значение меняется по правилу «не больше N», обычная схема read-modify-write ломается
+под нагрузкой: два запроса прочитали <code>used_count = 9</code>, оба записали 10, лимит 10 превышен.</p>
+<p>Правильно — <strong>одна условная операция</strong>, которая сама проверяет условие:</p>
+<pre><code class="language-sql">update coupons
+set used_count = used_count + 1
+where id = :id
+  and used_count &lt; max_uses;
+</code></pre>
+<p>Смотрим, сколько строк обновилось:</p>
+<table>
+<thead>
+<tr>
+<th>Результат</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>лимит ещё был, использование учтено</td>
+</tr>
+<tr>
+<td>0</td>
+<td>лимит исчерпан (кто-то успел раньше) → 409</td>
+</tr>
+</tbody>
+</table>
+<p>В JPA:</p>
+<pre><code class="language-java">@Modifying(clearAutomatically = true)
+@Query(&quot;update Coupon c set c.usedCount = c.usedCount + 1 &quot;
+     + &quot;where c.id = :id and c.usedCount &lt; c.maxUses&quot;)
+int incrementIfAvailable(@Param(&quot;id&quot;) Long id);
+</code></pre>
+<p>То же подходит для: остатков на складе, мест на событии, попыток входа, баланса.</p>
+<p>⛔ <code>select</code> → проверка в Java → <code>save</code> — гонка, лимит будет превышен.</p>
+<h2 id="6-">Г6. Чек-лист блока Г</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="11"><span>каждый запрос привязан к use-case и индексу</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="12"><span>нет <code>findAll()</code> на больших таблицах</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="13"><span>пагинация выбрана осознанно (offset/keyset)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="14"><span>нет <code>Page&lt;T&gt;</code> там, где нужен <code>Slice&lt;T&gt;</code></span></label></li>
+<li class="task"><label><input type="checkbox" data-task="15"><span>проверен план запроса (<code>EXPLAIN</code>) хотя бы для топ-3</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="16"><span>блокировки не окружают сетевые вызовы</span></label></li>
+</ul>
+<hr />
+<h1 id="_11">Блок Д. Сервисный слой</h1>
+<h2 id="1_6">Д1. Границы транзакции</h2>
+<p>Правила:
+1. <strong>Транзакция = только работа с БД.</strong> Сетевой вызов внутри транзакции — ⛔ (держит соединение
+   и блокировки).
+2. Внешний вызов — до или после транзакции; результат сохраняется отдельным шагом.
+3. <code>@Transactional</code> — на публичном методе сервиса, не на контроллере и не на репозитории.
+4. <code>readOnly = true</code> для чтения — даёт оптимизации и защищает от случайной записи.</p>
+<p>🔶 <strong>Исключения из правила «один агрегат на транзакцию»:</strong> запись в outbox, отметка в
+<code>processed_events</code> и сохранение состояния саги делаются в той же транзакции, что и изменение
+агрегата. Это осознанные исключения: без них теряется гарантия «событие не потеряется» и
+«сага не зависнет». Во всех остальных случаях правило действует.</p>
+<pre><code class="language-java">public RideResponse requestRide(RideRequest request) {
+    Long driverId = driverClient.findNearest(request);      // сеть — вне транзакции
+    return tx.execute(status -&gt; {                            // БД — внутри
+        Ride ride = new Ride(...);
+        return mapper.toResponse(repository.save(ride));
+    });
+}
+</code></pre>
+<h2 id="2_5">Д2. Идемпотентность</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Клиент может повторить запрос (таймаут, ретрай, мобильная сеть)?</td>
+<td>нужна идемпотентность</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Создаёт ресурс (POST)?</td>
+<td><code>Idempotency-Key</code> + таблица ключей</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Есть естественный уникальный ключ (номер заказа, пара id)?</td>
+<td><code>UNIQUE</code> + обработка конфликта</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Операция — «установить значение» (PUT)?</td>
+<td>идемпотентна по природе</td>
+</tr>
+</tbody>
+</table>
+<p>Реализация ключа:
+- таблица <code>idempotency_keys(key, user_id, endpoint, status, body, created_at)</code>;
+- <code>UNIQUE(user_id, key)</code>, вставка <strong>до</strong> выполнения, при конфликте — вернуть сохранённый ответ;
+- TTL (например, 24 часа) + джоб очистки;
+- ⛔ проверка «есть ли ключ» без уникального индекса — гонка и дубли.</p>
+<h2 id="3-outbox">Д3. Outbox: нужен или нет</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Да</th>
+<th>Нет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Сервис публикует события в брокер?</td>
+<td>дальше</td>
+<td>outbox не нужен</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Потеря события недопустима (деньги, заказы, права)?</td>
+<td><strong>outbox обязателен</strong></td>
+<td>можно отправлять напрямую</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Событие должно уйти ровно один раз?</td>
+<td>outbox + идемпотентный consumer</td>
+<td>at-least-once достаточно</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Есть несколько подписчиков или появится?</td>
+<td>outbox</td>
+<td>прямой вызов</td>
+</tr>
+</tbody>
+</table>
+<p>Схема outbox:</p>
+<pre><code class="language-sql">create table outbox_events (
+    id bigint generated by default as identity primary key,
+    aggregate_id uuid not null,
+    event_type varchar(64) not null,
+    payload jsonb not null,
+    status varchar(20) not null default 'NEW',
+    created_at timestamptz not null default now(),
+    sent_at timestamptz,
+    attempts int not null default 0,
+    last_error varchar(500)
+);
+create index ix_outbox_pending on outbox_events (status, created_at) where status = 'NEW';
+</code></pre>
+<p>Publisher:</p>
+<pre><code class="language-java">@Scheduled(fixedDelayString = &quot;${outbox.interval-ms:1000}&quot;)
+public void publish() {
+    List&lt;OutboxEvent&gt; batch = claim();          // короткая транзакция: NEW -&gt; SENDING
+    for (OutboxEvent e : batch) {
+        try {
+            kafka.send(topic, e.getAggregateId().toString(), e.getPayload())
+                 .get(10, SECONDS);             // сеть — вне транзакции
+            markSent(e.getId());                // отдельная транзакция
+        } catch (Exception ex) {
+            markFailed(e.getId(), ex);          // attempts+1, после лимита — PARKED
+        }
+    }
+}
+
+@Transactional
+List&lt;OutboxEvent&gt; claim() {
+    List&lt;OutboxEvent&gt; batch = repository.lockPending(100);  // FOR UPDATE SKIP LOCKED
+    batch.forEach(e -&gt; e.setStatus(SENDING));
+    return batch;
+}
+</code></pre>
+<p>Правила:
+- лимит попыток и «парковка» проблемных событий — иначе вечный ретрай;
+- метрика <code>outbox.unpublished</code> и возраст старейшего события — алерт;
+- consumer должен быть идемпотентным: по умолчанию брокер даёт at-least-once;
+  exactly-once возможен (транзакции продюсера), но дороже — дедупликация всё равно нужна.</p>
+<p>⛔ Сеть (Kafka) внутри <code>@Transactional</code> держит <code>FOR UPDATE SKIP LOCKED</code> до 10 секунд —
+поэтому в примере отправка вынесена из транзакции: claim, затем send, затем отметка.</p>
+<h2 id="4_3">Д4. Кэш: нужен или нет</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Да</th>
+<th>Нет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Чтений в 10+ раз больше записей?</td>
+<td>дальше</td>
+<td>без кэша</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Допустима задержка данных 10–60 с?</td>
+<td>кэш</td>
+<td>без кэша</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Можно инвалидировать по ключу (а не «всё»)?</td>
+<td>кэш по ключу</td>
+<td>кэш по allEntries — осторожно</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Запрос дорогой (JOIN, агрегация, внешний вызов)?</td>
+<td>кэш</td>
+<td>без кэша</td>
+</tr>
+</tbody>
+</table>
+<p>Если кэш нужен:
+- ключ = параметры запроса + версия формата (<code>v2:...</code>);
+- 🔧 TTL: 30–60 с для списков, 5–15 мин для справочников (отправная точка, не норма);
+- инвалидация — точечная (<code>@CacheEvict(key=...)</code>), не <code>allEntries</code> на каждую запись;
+- сериализация — JDK/JSON с <strong>типизированным</strong> значением (дженерики теряют тип);
+- защита от «промаха стаи»: <code>sync = true</code> в <code>@Cacheable</code> или локальный lock;
+- метрика hit ratio (в Spring Boot — <code>spring.cache.redis.enable-statistics=true</code>).</p>
+<p>⛔ Кэшировать ответ, зависящий от прав пользователя, без user-id в ключе.</p>
+<h2 id="5_3">Д5. Ошибки</h2>
+<table>
+<thead>
+<tr>
+<th>Ситуация</th>
+<th>Исключение</th>
+<th>HTTP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>не найдено</td>
+<td><code>XNotFoundException</code></td>
+<td>404</td>
+</tr>
+<tr>
+<td>нарушение инварианта</td>
+<td><code>ConflictException</code></td>
+<td>409</td>
+</tr>
+<tr>
+<td>неверный ввод</td>
+<td><code>ValidationException</code> / Bean Validation</td>
+<td>400</td>
+</tr>
+<tr>
+<td>нет прав</td>
+<td><code>AccessDeniedException</code></td>
+<td>403</td>
+</tr>
+<tr>
+<td>нет аутентификации</td>
+<td>— (фильтр)</td>
+<td>401</td>
+</tr>
+<tr>
+<td>внешний сервис недоступен</td>
+<td><code>UpstreamException</code></td>
+<td>502/503</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:
+- доменные исключения — свои классы, не <code>RuntimeException</code>;
+- один <code>@RestControllerAdvice</code> на сервис, единый формат <code>{message, errorCode, requestId}</code>;
+- в лог — <code>WARN</code> для 4xx, <code>ERROR</code> для 5xx со стектрейсом;
+- ⛔ <code>catch (Exception e) { }</code> и <code>e.printStackTrace()</code>.</p>
+<h2 id="7_3">Д7. Грабли сервиса (из практики)</h2>
+<table>
+<thead>
+<tr>
+<th>Ошибка</th>
+<th>Что происходит</th>
+<th>Как правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>catch (DataIntegrityViolationException)</code> на всё</td>
+<td>FK и CHECK превращаются в «слот занят»</td>
+<td>проверять SQLState (<code>23P01</code> для exclusion)</td>
+</tr>
+<tr>
+<td>бросать <code>IllegalArgumentException</code> из DTO</td>
+<td>500 вместо 400</td>
+<td><code>@AssertTrue</code> / Bean Validation</td>
+</tr>
+<tr>
+<td>бросать <code>IllegalStateException</code> из домена</td>
+<td>500 вместо 409</td>
+<td>своё исключение + обработчик</td>
+</tr>
+<tr>
+<td><code>save()</code> без <code>flush()</code> перед проверкой ограничения</td>
+<td>ошибка прилетит в конце транзакции, не там где ждёте</td>
+<td><code>saveAndFlush</code></td>
+</tr>
+<tr>
+<td>возвращать Entity из сервиса</td>
+<td>ленивые поля падают при сериализации</td>
+<td>возвращать DTO</td>
+</tr>
+<tr>
+<td>сетевой вызов внутри <code>@Transactional</code></td>
+<td>блокировки на время сети</td>
+<td>вызов до/после транзакции</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8_3">Д8. Порядок шагов в транзакции</h2>
+<p>Когда в одной транзакции нужно и вставить строку, и увеличить счётчик, порядок важен:</p>
+<ol>
+<li><strong>сначала уникальность</strong> (вставка строки с <code>unique</code>),</li>
+<li><strong>потом лимит</strong> (условный <code>update</code>),</li>
+<li>если лимит не прошёл — <strong>бросить исключение</strong>, транзакция откатит вставку.</li>
+</ol>
+<p>Почему так: если сначала увеличить счётчик, а потом упасть на уникальности, придётся вручную
+компенсировать. Откат транзакции делает это сам.</p>
+<pre><code class="language-java">@Transactional
+public RedemptionResponse redeem(Long userId, String code) {
+    Coupon coupon = ...;
+    redemptions.saveAndFlush(new Redemption(coupon.getId(), userId, now)); // unique
+    if (coupons.incrementIfAvailable(coupon.getId()) == 0) {               // limit
+        throw new CouponExhaustedException(code);                          // rollback all
+    }
+    return ...;
+}
+</code></pre>
+<h2 id="6-_1">Д6. Чек-лист блока Д</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="17"><span>ни один сетевой вызов не находится внутри <code>@Transactional</code></span></label></li>
+<li class="task"><label><input type="checkbox" data-task="18"><span>POST, создающий ресурс, идемпотентен (ключ или natural key)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="19"><span>решение по outbox записано (нужен/не нужен и почему)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="20"><span>у outbox есть лимит попыток и метрика</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="21"><span>кэш инвалидируется точечно, ключ включает всё, что влияет на ответ</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="22"><span>все ошибки имеют код и единый формат</span></label></li>
+</ul>
+<hr />
+<h1 id="api">Блок Е. API</h1>
+<h2 id="1-dto">Е1. DTO и валидация</h2>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Поле обязательно?</td>
+<td><code>@NotNull</code> / <code>@NotBlank</code></td>
+</tr>
+<tr>
+<td>Есть предел длины?</td>
+<td><code>@Size(max = ...)</code> и <code>varchar(n)</code> в БД согласованы</td>
+</tr>
+<tr>
+<td>Формат (email, телефон, URL)?</td>
+<td><code>@Email</code>, <code>@Pattern</code></td>
+</tr>
+<tr>
+<td>Число с диапазоном?</td>
+<td><code>@Min</code>/<code>@Max</code></td>
+</tr>
+<tr>
+<td>Вложенный объект?</td>
+<td><code>@Valid</code> на поле</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:
+- DTO — <code>record</code>, неизменяемые;
+- отдельные DTO на вход и выход (не отдавать Entity);
+- <code>@Valid</code> на <code>@RequestBody</code> обязательно;
+- валидация <strong>входа</strong> — аннотации; валидация <strong>бизнес-правил</strong> — в сервисе;
+- ⛔ <code>@NotNull</code> на полях ответа — бессмысленно.</p>
+<h2 id="2_6">Е2. Маппинг</h2>
+<ul>
+<li>MapStruct, <code>componentModel = "spring"</code>;</li>
+<li>маппер — отдельный класс на агрегат;</li>
+<li>если поле нельзя смапить автоматически — <code>@Mapping(target = ..., expression = ...)</code>;</li>
+<li>⛔ ручной маппинг в контроллере, ⛔ Entity в JSON.</li>
+</ul>
+<h2 id="3_4">Е3. Коды ответов</h2>
+<table>
+<thead>
+<tr>
+<th>Операция</th>
+<th>Успех</th>
+<th>Ошибки</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET список</td>
+<td>200</td>
+<td>400 (плохой фильтр), 401</td>
+</tr>
+<tr>
+<td>GET по id</td>
+<td>200</td>
+<td>404</td>
+</tr>
+<tr>
+<td>POST создать</td>
+<td>201 + <code>Location</code></td>
+<td>400, 409, 422</td>
+</tr>
+<tr>
+<td>PUT заменить</td>
+<td>200</td>
+<td>400, 404, 409</td>
+</tr>
+<tr>
+<td>PATCH изменить</td>
+<td>200</td>
+<td>400, 404, 409</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td>204</td>
+<td>404, 409 (есть зависимости)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-api">Е4. Пагинация и фильтры в API</h2>
+<ul>
+<li>список всегда с <code>limit</code> (дефолт 20–50, максимум 200) и курсором/страницей;</li>
+<li>сортировка — белый список полей, не «что передали»;</li>
+<li>фильтры — явные параметры, не произвольный SQL;</li>
+<li>⛔ <code>limit</code> без верхней границы, ⛔ сортировка по произвольной строке.</li>
+</ul>
+<h2 id="5_4">Е5. Авторизация: роль и владение</h2>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Эндпоинт только для авторизованных?</td>
+<td><code>isAuthenticated()</code></td>
+</tr>
+<tr>
+<td>Нужна роль?</td>
+<td><code>hasRole('ADMIN')</code> + roles в токене</td>
+</tr>
+<tr>
+<td>Ресурс принадлежит пользователю?</td>
+<td><strong>проверка владения в сервисе</strong>, не в контроллере</td>
+</tr>
+<tr>
+<td>Ресурс публичный?</td>
+<td>whitelist в SecurityConfig</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 <strong>Кто ещё может?</strong> Для каждой операции с владением ответьте явно: только владелец, владелец
+или администратор, любой авторизованный? Это правило живёт в сервисе, а не в контроллере.</p>
+<p>⛔ Классическая дыра IDOR: <code>GET /playlists/{id}</code> без проверки, что плейлист принадлежит
+текущему пользователю. Правильно — <code>requireOwned(id, userId)</code> и 404 (не 403), чтобы не
+раскрывать существование.</p>
+<p>🔶 <strong>Правило приоритета:</strong> нет токена → 401; не хватает роли → 403; ресурс существует,
+но не ваш → 404.</p>
+<h2 id="6-openapi">Е6. OpenAPI</h2>
+<ul>
+<li><code>@Tag</code>, <code>@Operation</code>, <code>@SecurityRequirement</code>;</li>
+<li>схема безопасности <code>bearerAuth</code> один раз в конфиге;</li>
+<li>⛔ отключать Swagger в проде или закрывать basic-auth.</li>
+</ul>
+<h2 id="8-dto">Е8. Грабли DTO и обработки ошибок (из практики)</h2>
+<table>
+<thead>
+<tr>
+<th>Ошибка</th>
+<th>Что происходит</th>
+<th>Как правильно</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>два record-а в одном файле</td>
+<td>второй без <code>public</code> → не компилируется из другого пакета</td>
+<td>один публичный тип = один файл</td>
+</tr>
+<tr>
+<td><code>record BookingResponse</code> без <code>public</code></td>
+<td>сервис и контроллер не видят тип</td>
+<td><code>public record</code></td>
+</tr>
+<tr>
+<td>валидация в компактном конструкторе</td>
+<td><code>IllegalArgumentException</code> → 500</td>
+<td><code>@AssertTrue</code> на методе записи</td>
+</tr>
+<tr>
+<td>нет <code>@RestControllerAdvice</code></td>
+<td>на каждую ошибку свой формат</td>
+<td>один обработчик на сервис</td>
+</tr>
+<tr>
+<td><code>@RequestAttribute</code> обязательный</td>
+<td>при отсутствии атрибута 400 вместо 401</td>
+<td><code>required = false</code> + явная проверка</td>
+</tr>
+<tr>
+<td>контроллер возвращает <code>List</code></td>
+<td>контракт с курсором не выполнен</td>
+<td><code>PageResponse</code></td>
+</tr>
+<tr>
+<td><code>@PreAuthorize</code> только по роли</td>
+<td>любой USER удаляет чужое</td>
+<td>проверка владения в сервисе</td>
+</tr>
+<tr>
+<td>нет пользователя в атрибуте</td>
+<td>400 «missing attribute»</td>
+<td>401 UNAUTHORIZED, отдельным обработчиком</td>
+</tr>
+<tr>
+<td>произвольные <code>errorCode</code></td>
+<td>клиент не может обработать</td>
+<td>конвенция <code>ДОМЕН_ПРИЧИНА</code> (COUPON_EXHAUSTED)</td>
+</tr>
+<tr>
+<td>410 и 409 вперемешку</td>
+<td>клиент не понимает разницу</td>
+<td>410 — объект больше не действует, 409 — конфликт состояния</td>
+</tr>
+</tbody>
+</table>
+<p>Шаблон обработчика — в <a href="#appendix-a">приложении А</a> и в рабочем примере
+<a href="samples/booking/src/main/java/org/example/booking/exception/ApiExceptionHandler.java">samples/booking</a>.</p>
+<h2 id="7-">Е7. Чек-лист блока Е</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="23"><span>ни один Entity не возвращается наружу</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="24"><span><code>@Valid</code> на всех входных телах</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="25"><span>есть проверка владения ресурсом</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="26"><span><code>limit</code> ограничен сверху</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="27"><span>коды ответов соответствуют таблице Е3</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="28"><span>ошибки в едином формате</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="29"><span>OpenAPI описывает безопасность</span></label></li>
+</ul>
+<hr />
+<h1 id="_12">Блок Ж. Интеграции</h1>
+<h2 id="1-http-">Ж1. HTTP-клиент</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Вызов идёт в рамках запроса пользователя?</td>
+<td>таймаут чтения ≤ 1 с, общий бюджет запроса</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Операция идемпотентна (GET/PUT)?</td>
+<td>ретраи 2–3 с backoff + jitter</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Операция создаёт ресурс (POST)?</td>
+<td>ретрай только с Idempotency-Key</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Сервис может быть недоступен?</td>
+<td>circuit breaker + fallback</td>
+</tr>
+</tbody>
+</table>
+<p>Шаблон:</p>
+<pre><code class="language-java">HttpClient httpClient = HttpClient.newBuilder()
+        .connectTimeout(Duration.ofMillis(300))
+        .build();
+
+JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+factory.setReadTimeout(Duration.ofSeconds(1));
+
+RestClient client = RestClient.builder()
+        .requestFactory(factory)
+        .build();
+</code></pre>
+<p>Правила:
+- таймаут <strong>всегда</strong> (иначе один медленный сервис кладёт весь стек);
+- ошибки маппить в свои исключения, не пробрасывать <code>RestClientResponseException</code> наружу;
+- ⛔ ретрай на неидемпотентный POST без ключа;
+- ⛔ double-brace инициализация (<code>new X() {{ ... }}</code>): она создаёт анонимный подкласс,
+  тянет ссылку на внешний объект и ломает equals.</p>
+<h2 id="2-kafka">Ж2. Kafka: топик и партиции</h2>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да →</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>События одного агрегата должны идти по порядку?</td>
+<td>ключ = id агрегата</td>
+</tr>
+<tr>
+<td>Нужна высокая пропускная способность?</td>
+<td>больше партиций (кратно числу consumer-ов)</td>
+</tr>
+<tr>
+<td>События нужны новому сервису позже?</td>
+<td>🔧 retention ≥ 7 дней</td>
+</tr>
+<tr>
+<td>Возможны «ядовитые» сообщения?</td>
+<td>DLT-топик + recoverer</td>
+</tr>
+</tbody>
+</table>
+<p>Именование: <code>&lt;домен&gt;.&lt;агрегат&gt;.&lt;событие&gt;</code> в нижнем регистре, например <code>ride.ride.finished</code>.</p>
+<h2 id="3-consumer">Ж3. Consumer</h2>
+<p>Правила:
+1. <strong>Идемпотентность.</strong> Ключ обработки — <code>eventId</code>; таблица <code>processed_events</code> с уникальным
+   индексом; повторная обработка — no-op.
+2. <strong>Ручной коммит</strong> после успешной обработки (<code>ack-mode: record</code> + <code>enable-auto-commit: false</code>).
+3. <strong>DLT</strong> через <code>DeadLetterPublishingRecoverer</code> + <code>FixedBackOff</code>.
+4. <strong>Порядок</strong> — только внутри партиции; не рассчитывайте на глобальный порядок.
+5. <strong>Схема</strong> — версия в заголовке; новые поля только опциональные (backward compatible).</p>
+<h2 id="4_4">Ж4. Событие: что внутри</h2>
+<pre><code class="language-json">{
+  &quot;eventId&quot;: &quot;0190f3a1-...&quot;,
+  &quot;eventType&quot;: &quot;ride.finished&quot;,
+  &quot;occurredAt&quot;: &quot;2026-01-01T10:00:00Z&quot;,
+  &quot;aggregateId&quot;: &quot;42&quot;,
+  &quot;version&quot;: 1,
+  &quot;payload&quot;: { &quot;price&quot;: 12.50, &quot;currency&quot;: &quot;BYN&quot; }
+}
+</code></pre>
+<p>⛔ Класть в событие Entity целиком — схема станет неконтролируемой.</p>
+<h2 id="5-">Ж5. Чек-лист блока Ж</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="30"><span>у каждого клиента есть connect/read таймаут</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="31"><span>ретраи только для идемпотентных операций</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="32"><span>есть circuit breaker или fallback для критичных вызовов</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="33"><span>ключ Kafka = id агрегата, если важен порядок</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="34"><span>consumer идемпотентен (таблица обработанных событий)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="35"><span>настроены DLT и метрика лага</span></label></li>
+</ul>
+<hr />
+<h1 id="_13">Блок З. Тесты</h1>
+<h2 id="1_7">З1. Что писать обязательно</h2>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Что проверяет</th>
+<th>Когда обязателен</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>сервис, маппер, валидация, доменные правила</td>
+<td>всегда</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>БД-запросы, миграции, транзакции (Testcontainers)</td>
+<td>всегда для репозиториев</td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>API соответствует OpenAPI</td>
+<td>при публичном API</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>401/403/IDOR</td>
+<td>для каждого защищённого ресурса</td>
+</tr>
+<tr>
+<td>Load</td>
+<td>RPS и p99 на целевом профиле</td>
+<td>перед релизом</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-unit">З2. Unit</h2>
+<ul>
+<li>без Spring-контекста, без БД;</li>
+<li>мокать только границы (клиенты, репозитории);</li>
+<li>⛔ тест, который проверяет геттеры.</li>
+</ul>
+<pre><code class="language-java">@Test
+void rejects_second_active_ride() {
+    given(repository.findActiveByClient(1L)).willReturn(Optional.of(new Ride()));
+    assertThatThrownBy(() -&gt; service.request(1L, request))
+            .isInstanceOf(ConflictException.class);
+}
+</code></pre>
+<h2 id="3-integration-testcontainers">З3. Integration (Testcontainers)</h2>
+<ul>
+<li>реальный Postgres, реальные миграции (<code>Liquibase</code>), реальные запросы;</li>
+<li><code>@ServiceConnection</code> для контейнеров;</li>
+<li>отдельный тег <code>integration</code>, запуск отдельной задачей.</li>
+</ul>
+<pre><code class="language-java">@Tag(&quot;integration&quot;)
+@SpringBootTest
+@Testcontainers
+class RideRepositoryIT {
+    @Container @ServiceConnection
+    static PostgreSQLContainer&lt;?&gt; db = new PostgreSQLContainer&lt;&gt;(&quot;postgres:16-alpine&quot;);
+    // ...
+}
+</code></pre>
+<h2 id="35_1">З3.5. Тест на гонку (обязателен для инвариантов)</h2>
+<p>Инвариант, который проверяется кодом («прочитали, потом записали»), обязан иметь тест
+с двумя одновременными запросами. Иначе он не проверен вообще.</p>
+<pre><code class="language-java">@Test
+void two_overlapping_bookings_conflict() throws Exception {
+    var pool = Executors.newFixedThreadPool(2);
+    var start = new CountDownLatch(1);
+    Callable&lt;Boolean&gt; attempt = () -&gt; {
+        start.await();
+        try {
+            service.create(7L, new BookingRequest(1L, from, to));
+            return true;
+        } catch (SlotTakenException e) {
+            return false;
+        }
+    };
+    var a = pool.submit(attempt);
+    var b = pool.submit(attempt);
+    start.countDown();
+    assertThat(List.of(a.get(), b.get())).containsExactlyInAnyOrder(true, false);
+}
+</code></pre>
+<p>Такой тест падает, если ограничение живёт только в коде. С ограничением БД — проходит.</p>
+<h2 id="4-security-">З4. Security-тесты (не забывать)</h2>
+<ul>
+<li>без токена → 401;</li>
+<li>чужая сущность → 404 (IDOR);</li>
+<li>роль без прав → 403;</li>
+<li>подделка <code>X-User-*</code> на публичном порту → не должна работать.</li>
+</ul>
+<h2 id="5_5">З5. Нагрузочные</h2>
+<ul>
+<li>профиль: 70 % чтения / 30 % записи;</li>
+<li>мерить p50/p95/p99 и ошибки, не только RPS;</li>
+<li>смотреть, во что упирается: CPU, пул БД, GC, сеть;</li>
+<li>⛔ запускать генератор на той же машине, что и сервис, и верить цифрам.</li>
+</ul>
+<h2 id="6-_2">З6. Чек-лист блока З</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="36"><span>есть unit на каждое доменное правило</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="37"><span>есть IT на каждый кастомный запрос</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="38"><span>есть тест на IDOR</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="39"><span>миграции проверены на чистой БД</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="40"><span>нагрузочный профиль записан в репозитории</span></label></li>
+</ul>
+<hr />
+<h1 id="_14">Блок И. Эксплуатация и ревью</h1>
+<h2 id="1-slo">И1. SLO и алерты</h2>
+<table>
+<thead>
+<tr>
+<th>SLO</th>
+<th>Цель</th>
+<th>Алерт</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Доступность</td>
+<td>99.9 %</td>
+<td>5xx &gt; 1 % за 5 мин</td>
+</tr>
+<tr>
+<td>Задержка</td>
+<td>p99 &lt; 300 мс</td>
+<td>p99 &gt; 500 мс за 10 мин</td>
+</tr>
+<tr>
+<td>Пул БД</td>
+<td>pending = 0</td>
+<td>pending &gt; 0 за 5 мин</td>
+</tr>
+<tr>
+<td>Outbox</td>
+<td>лаг &lt; 60 с</td>
+<td>старейшее событие &gt; 5 мин</td>
+</tr>
+<tr>
+<td>Kafka</td>
+<td>лаг &lt; 1000</td>
+<td>лаг растёт 10 мин</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2_7">И2. Логи</h2>
+<ul>
+<li>JSON, в stdout, без файлов;</li>
+<li>обязательные поля: <code>ts, level, service, requestId, userId, message</code>;</li>
+<li>PII и токены — не логировать;</li>
+<li>⛔ <code>System.out.println</code>, ⛔ DEBUG в проде по умолчанию.</li>
+</ul>
+<h2 id="3_5">И3. Трейсы</h2>
+<ul>
+<li>OTLP-экспорт, семплирование 1–10 %;</li>
+<li><code>traceId</code> пробрасывается между сервисами (HTTP-заголовок, Kafka-заголовок);</li>
+<li>в трейсе видны БД-запросы (через инструментацию JDBC).</li>
+</ul>
+<h2 id="4_5">И4. Миграции в проде</h2>
+<p>Правило <strong>expand → migrate → contract</strong>:</p>
+<ol>
+<li><strong>expand</strong>: добавить новую колонку/таблицу (nullable, без удаления);</li>
+<li><strong>migrate</strong>: код пишет в обе, читает из новой;</li>
+<li><strong>contract</strong>: удалить старую колонку отдельным релизом.</li>
+</ol>
+<ul>
+<li>миграции — отдельным Job до раскатки новой версии;</li>
+<li>⛔ <code>ALTER TABLE ... SET NOT NULL</code> на большой таблице без предварительного backfill;</li>
+<li>⛔ удаление колонки в том же релизе, что и переименование.</li>
+</ul>
+<h2 id="5-runbook">И5. Runbook (минимум)</h2>
+<table>
+<thead>
+<tr>
+<th>Симптом</th>
+<th>Что смотреть</th>
+<th>Действие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5xx растут</td>
+<td>логи по <code>requestId</code>, метрики по эндпоинту</td>
+<td>откат/фича-флаг</td>
+</tr>
+<tr>
+<td>p99 вырос</td>
+<td>пул БД, GC, внешний вызов</td>
+<td>ограничить/закэшировать</td>
+</tr>
+<tr>
+<td>очередь outbox растёт</td>
+<td>лаг Kafka, ошибки publish</td>
+<td>проверить брокер, увеличить партиции</td>
+</tr>
+<tr>
+<td>consumer lag растёт</td>
+<td>CPU consumer, ядовитые сообщения</td>
+<td>DLT, масштабировать</td>
+</tr>
+<tr>
+<td>дедлоки в БД</td>
+<td><code>pg_stat_activity</code>, <code>pg_locks</code></td>
+<td>убрать сеть из транзакции</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-_3">И6. Ревью-чеклист (финальный)</h2>
+<p><strong>Данные</strong>
+- [ ] у каждого поля есть тип, nullability и причина
+- [ ] FK проиндексированы
+- [ ] уникальность с учётом soft delete
+- [ ] нет индексов без запросов</p>
+<p><strong>Код</strong>
+- [ ] сеть вне транзакций
+- [ ] идемпотентность на создающих операциях
+- [ ] нет <code>findAll()</code> и <code>Page&lt;T&gt;</code> на больших таблицах
+- [ ] ошибки — доменные, формат единый
+- [ ] нет <code>catch (Exception)</code> без действия</p>
+<p><strong>Безопасность</strong>
+- [ ] проверка владения ресурсом
+- [ ] <code>@PreAuthorize</code> соответствует модели ролей
+- [ ] секреты только из окружения
+- [ ] actuator не открыт наружу</p>
+<p><strong>Надёжность</strong>
+- [ ] таймауты у всех клиентов
+- [ ] outbox с лимитом попыток (если нужен)
+- [ ] DLT и идемпотентный consumer
+- [ ] метрики и алерты на ключевые SLO</p>
+<p><strong>Тесты</strong>
+- [ ] unit на правила
+- [ ] IT на запросы и миграции
+- [ ] тест на IDOR
+- [ ] нагрузочный профиль</p>
+<hr />
+<h2 id="7-definition-of-done">И7. Definition of Done</h2>
+<p>Сервис (или фича) готовы, только когда выполнено <strong>всё</strong>. Это защита от «вроде работает».</p>
+<p><strong>Код</strong>
+- [ ] собирается одной командой без ошибок и предупреждений
+- [ ] все DTO — публичные record-ы, по одному на файл
+- [ ] ни одного <code>catch (Exception)</code> без действия
+- [ ] доменные ошибки — свои исключения, есть <code>@RestControllerAdvice</code>
+- [ ] <code>@RequestAttribute</code> необязательные + явная проверка</p>
+<p><strong>Данные</strong>
+- [ ] миграция применяется на пустой БД и на БД с данными
+- [ ] <code>ddl-auto: validate</code> проходит
+- [ ] инварианты защищены ограничениями БД (UNIQUE / CHECK / EXCLUDE)</p>
+<p><strong>Поведение</strong>
+- [ ] контракт API совпадает с реализацией (поля, коды, пагинация)
+- [ ] идемпотентность на создающих операциях
+- [ ] таймауты у всех внешних вызовов</p>
+<p><strong>Тесты</strong>
+- [ ] unit на каждое правило
+- [ ] интеграционный на каждый кастомный запрос
+- [ ] тест на гонку для каждого инварианта
+- [ ] тест на IDOR</p>
+<p><strong>Документация</strong>
+- [ ] примеры кода в документации <strong>компилируются</strong> (см. <a href="#appendix-d">приложение Д</a>)
+- [ ] design.md заполнен и не противоречит коду</p>
+<hr />
+<h1 id="_15">Блок К. Два сервиса: как они общаются</h1>
+<p>Этот блок нужен, когда сервисов больше одного и один зависит от другого. Здесь появляются
+вещи, которых нет в одиночном сервисе: <strong>сага, компенсация, идемпотентность consumer-а, таймауты</strong>.</p>
+<p>Пример на весь блок — заказы и склад: <a href="cases/order-inventory/README.md">кейс order-inventory</a>.</p>
+<h2 id="1_8">К1. Кто чем владеет</h2>
+<p>Первое, что нужно зафиксировать, — таблица владения. Правило простое: <strong>чужие данные не читаем
+из чужой БД и не редактируем напрямую</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Данные</th>
+<th>Владелец</th>
+<th>Как получают другие</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Заказ</td>
+<td>order-service</td>
+<td>API или событие</td>
+</tr>
+<tr>
+<td>Остаток товара</td>
+<td>inventory-service</td>
+<td>API (чтение), событие (изменение)</td>
+</tr>
+<tr>
+<td>Пользователь</td>
+<td>auth-service</td>
+<td>API</td>
+</tr>
+</tbody>
+</table>
+<p>Если сервису нужна копия чужих данных (например, <code>reservationId</code> в заказе) — это
+<strong>денормализация</strong>, и её надо обновлять из события, а не запросом в чужую БД.</p>
+<h2 id="2_8">К2. Звонок или письмо — для каждой пары</h2>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да</th>
+<th>Нет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ответ нужен в этом же запросе?</td>
+<td>звонок</td>
+<td>письмо</td>
+</tr>
+<tr>
+<td>Операция меняет чужие данные?</td>
+<td>письмо (почти всегда)</td>
+<td>звонок можно</td>
+</tr>
+<tr>
+<td>Потеря недопустима?</td>
+<td>письмо + outbox</td>
+<td>звонок + ретрай</td>
+</tr>
+<tr>
+<td>Нужен порядок событий?</td>
+<td>ключ = id агрегата</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 Типичная ошибка: делать синхронный вызов, который меняет данные в другом сервисе. Если
+получатель упал после изменения, но до ответа, вызывающий не знает, применить операцию или нет.</p>
+<h2 id="3_6">К3. Сага: шаги и компенсации</h2>
+<p>Сага — это <strong>последовательность локальных транзакций</strong>, где у каждого шага есть отмена.
+Распределённой транзакции нет, поэтому «откатить всё» нельзя — можно только <strong>компенсировать</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Шаг</th>
+<th>Где</th>
+<th>Компенсация</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>создать заказ (PENDING)</td>
+<td>order</td>
+<td>отменить заказ</td>
+</tr>
+<tr>
+<td>зарезервировать товар</td>
+<td>inventory</td>
+<td>освободить резерв</td>
+</tr>
+<tr>
+<td>подтвердить заказ</td>
+<td>order</td>
+<td>вернуть резерв</td>
+</tr>
+<tr>
+<td>списать деньги</td>
+<td>payment</td>
+<td>вернуть деньги</td>
+</tr>
+</tbody>
+</table>
+<p>Правила:</p>
+<ol>
+<li>Каждый шаг <strong>идемпотентен</strong> — повтор не делает хуже.</li>
+<li>Компенсация <strong>тоже идемпотентна</strong> — её могут вызвать дважды.</li>
+<li>Сага всегда имеет <strong>терминальное состояние</strong>: подтверждена или отменена. «Зависла» — не
+   состояние.</li>
+<li>Побеждает отмена: если пришло «отменить», а параллельно «подтвердить» — отменяем.</li>
+</ol>
+<h2 id="4_6">К4. Таймауты: кто отменяет зависшее</h2>
+<p>У каждого шага саги есть дедлайн. Если ответ не пришёл — <strong>инициатор сам инициирует отмену</strong>,
+а не ждёт вечно.</p>
+<pre><code class="language-sql">-- заказ, который ждёт склад дольше 30 секунд
+select id from orders
+where status = 'PENDING' and deadline_at &lt; now();
+</code></pre>
+<p>Индекс — частичный: <code>(deadline_at) where status = 'PENDING'</code>.</p>
+<p>Джоб идёт раз в 10 секунд, переводит заказ в CANCELLING и публикует <code>order.cancelled</code>.</p>
+<h2 id="5-consumer-">К5. Идемпотентность consumer-а</h2>
+<p>Kafka по умолчанию даёт «хотя бы один раз», значит <strong>дубли возможны</strong>. Exactly-once в Kafka
+есть (транзакции продюсера и consumer), но он дороже и не отменяет дедупликацию на стыке с БД.
+Защита — таблица обработанных событий:</p>
+<pre><code class="language-sql">create table processed_events (
+    event_id uuid primary key,
+    event_type varchar(100) not null,
+    processed_at timestamptz not null default now()
+);
+</code></pre>
+<p>Алгоритм:</p>
+<ol>
+<li>в той же транзакции, что и бизнес-изменение, вставить <code>event_id</code>;</li>
+<li>если конфликт по первичному ключу — событие уже обработано, выходим без эффекта;</li>
+<li>коммитим и только потом подтверждаем offset.</li>
+</ol>
+<p>Дополнительно нужен <strong>бизнес-ключ</strong>: <code>unique(order_id)</code> на резерве. Даже если таблица
+событий потеряется, второй резерв на тот же заказ не создастся.</p>
+<p>🔧 <strong>Таблица растёт вечно.</strong> Чистите её по TTL (например, 30 дней — больше, чем максимальный
+реплей Kafka) или партиционируйте по месяцу. Иначе через год это десятки миллионов строк.</p>
+<h2 id="6_3">К6. Порядок событий</h2>
+<ul>
+<li>порядок гарантирован <strong>только внутри партиции</strong>;</li>
+<li>ключ партиции — id агрегата (<code>orderId</code>), тогда все события одного заказа идут по порядку;</li>
+<li>глобального порядка нет и не будет: не стройте на нём логику.</li>
+</ul>
+<h2 id="7_4">К7. Контракты событий</h2>
+<table>
+<thead>
+<tr>
+<th>Правило</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Версия в заголовке (<code>event-version</code>)</td>
+<td>можно катить новую схему постепенно</td>
+</tr>
+<tr>
+<td>Новые поля — только опциональные</td>
+<td>старый consumer не упадёт</td>
+</tr>
+<tr>
+<td>Удаление поля — через новую версию</td>
+<td>иначе ломаются все читатели</td>
+</tr>
+<tr>
+<td>Событие — факт, не команда</td>
+<td>получатель сам решает, что делать</td>
+</tr>
+<tr>
+<td>Никаких Entity в событии</td>
+<td>схема станет неуправляемой</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8_4">К8. Матрица отказов</h2>
+<table>
+<thead>
+<tr>
+<th>Что упало</th>
+<th>Что видит пользователь</th>
+<th>Что делает система</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>второй сервис недоступен</td>
+<td>статус «в процессе»</td>
+<td>таймаут → отмена → компенсация</td>
+</tr>
+<tr>
+<td>брокер недоступен</td>
+<td>статус «в процессе»</td>
+<td>outbox копит, отправит позже</td>
+</tr>
+<tr>
+<td>сервис упал после записи</td>
+<td>«в процессе»</td>
+<td>после рестарта outbox отправит</td>
+</tr>
+<tr>
+<td>consumer упал на обработке</td>
+<td>—</td>
+<td>Kafka переотправит, <code>processed_events</code> защитит</td>
+</tr>
+<tr>
+<td>ответ пришёл после отмены</td>
+<td>отменён</td>
+<td>отмена побеждает, резерв освобождается</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9_2">К9. Тесты для двух сервисов</h2>
+<p>🧪 Обязательно:</p>
+<ul>
+<li>сквозной сценарий «успех»: создать → резерв → подтвердить;</li>
+<li>сценарий «отказ склада»: создать → отказ → отмена;</li>
+<li>сценарий «таймаут»: создать → нет ответа → отмена → компенсация;</li>
+<li>сценарий «повтор события»: одно и то же событие дважды → один эффект;</li>
+<li>сценарий «отмена во время резерва»: отмена побеждает.</li>
+</ul>
+<p>Такой тест поднимает два сервиса и брокер (Testcontainers + Kafka).</p>
+<h2 id="10-">К10. Чек-лист блока К</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="41"><span>таблица владения данными заполнена</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="42"><span>для каждой пары выбран звонок или письмо и записано почему</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="43"><span>у каждого шага саги есть компенсация</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="44"><span>у саги есть дедлайн и джоб, который его проверяет</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="45"><span>consumer идемпотентен (таблица событий + бизнес-ключ)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="46"><span>ключ партиции = id агрегата</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="47"><span>у событий есть версия</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="48"><span>матрица отказов заполнена</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="49"><span>есть сквозные тесты на успех, отказ и таймаут</span></label></li>
+</ul>
+<hr />
+<a id="block-l"></a>
+<h1 id="_16">Блок Л. Память проекта: вчера и через месяц</h1>
+<p>Есть два разных забывания, и лечатся они по-разному.</p>
+<table>
+<thead>
+<tr>
+<th>Горизонт</th>
+<th>Что происходит</th>
+<th>Что помогает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Вчера</strong></td>
+<td>писал много кода, сегодня не помню, где остановился и что сломано</td>
+<td>дневной журнал, ритуал конца дня</td>
+</tr>
+<tr>
+<td><strong>Месяц</strong></td>
+<td>вернулся к проекту и не помню, почему так сделано</td>
+<td>паспорт сервиса, журнал решений</td>
+</tr>
+</tbody>
+</table>
+<p>🔶 <strong>Правило:</strong> защита пишется в момент работы, а не в момент возврата.</p>
+<h2 id="1-worklogmd">Л1. Дневной журнал (WORKLOG.md)</h2>
+<p>Один файл в корне сервиса. Пишется <strong>в конце дня</strong>, читается <strong>в начале</strong>.
+Занимает 3 минуты, экономит час.</p>
+<pre><code class="language-markdown"># Рабочий журнал
+
+## 2026-02-01
+
+**Сделано**
+- PATCH /coupons/{code}/disable
+- миграция не нужна
+
+**В работе**
+- пагинация списка купонов: возвращаются все, курсор не сделан
+
+**Сломано**
+- ничего
+
+**Следующий шаг**
+1. добавить курсор в GET /api/v1/coupons
+2. тест на вторую страницу
+
+**Вопросы**
+- сортировать по created_at или по id?
+</code></pre>
+<p>Правила:</p>
+<ul>
+<li>«Сделано» — только то, что действительно работает;</li>
+<li>«В работе» — что начато и где именно остановились;</li>
+<li>«Следующий шаг» — <strong>1–3 конкретные задачи</strong>, не «доделать всё»;</li>
+<li>«Вопросы» — чтобы не держать в голове.</li>
+</ul>
+<h2 id="2-5">Л2. Ритуал конца дня (5 минут)</h2>
+<ol>
+<li>Собрать проект (должно быть зелено).</li>
+<li>Прогнать тесты (или явно записать, что красное).</li>
+<li>Дописать WORKLOG.md: сделано / в работе / следующий шаг.</li>
+<li>Сделать коммит (даже если фича не готова — с пометкой wip:).</li>
+<li>Убедиться, что CONTEXT.md не противоречит коду.</li>
+</ol>
+<p>Если пункт 1 или 2 не выполняется — утром это первое, что делается, а не новая задача.</p>
+<h2 id="3_7">Л3. Правило «оставляй собирающимся»</h2>
+<p>Код на конец дня должен <strong>компилироваться и запускаться</strong>, даже если фича не готова:</p>
+<ul>
+<li>недоделанное закрыто флагом или возвращает 501;</li>
+<li>недописанное помечено TODO(next): с конкретным действием;</li>
+<li>сломанное — либо починено, либо удалено из основной ветки.</li>
+</ul>
+<p>⛔ Оставлять проект в состоянии «не собирается, завтра разберусь» — самая дорогая привычка.</p>
+<h2 id="4_7">Л4. Тесты и коммиты как память</h2>
+<ul>
+<li><strong>Тест</strong> — записанное намерение: если утром он красный, вы сразу видите, что вчера не доделали.</li>
+<li><strong>Маленький коммит</strong> раз в 1–2 часа с осмысленным сообщением — журнал, который нельзя забыть обновить.</li>
+<li>Сообщение коммита отвечает на «почему», а не «что»: не fix, а fix: лимит купона, чтобы не превышался под нагрузкой.</li>
+</ul>
+<h2 id="41">Л4.1. Автоматическая проверка (опционально)</h2>
+<p>Привычку можно поддержать хуком: если в коммите есть код, а журнал не обновлён — хук
+напомнит. Это не запрет (обходится через --no-verify), а именно напоминание.</p>
+<pre><code class="language-bash"># .git/hooks/pre-commit
+staged=$(git diff --cached --name-only)
+if echo &quot;$staged&quot; | grep -q 'src/.*\.java' &amp;&amp; ! echo &quot;$staged&quot; | grep -q 'WORKLOG.md'; then
+  echo &quot;WORKLOG.md не обновлён: запишите, что сделано и что дальше (блок Л)&quot;
+  exit 1
+fi
+</code></pre>
+<h2 id="5-contextmd">Л5. Паспорт сервиса (CONTEXT.md)</h2>
+<p>Нужен для второго горизонта — когда контекст потерян полностью. Одна страница:</p>
+<pre><code class="language-markdown"># &lt;Сервис&gt;
+
+## Что делает
+Одно предложение + 3–5 основных операций.
+
+## Как запустить
+сборка, тесты, docker, порт, переменные окружения.
+
+## Модель данных
+Сущности, ключевые поля, инварианты — по одной строке.
+
+## API
+3–7 строк: метод, путь, что делает.
+
+## События
+Публикует / читает, ключ партиции.
+
+## Где что лежит
+Таблица «что -&gt; файл».
+
+## Решения (кратко)
+3–5 строк, подробности в DECISIONS.md.
+
+## Известные долги
+Что не сделано и почему.
+
+## Что дальше
+1–3 конкретные задачи.
+</code></pre>
+<h2 id="6-decisionsmd">Л6. Журнал решений (DECISIONS.md)</h2>
+<p>Одна строка на нетривиальное решение, пишется когда решение принимается.</p>
+<table>
+<thead>
+<tr>
+<th>Дата</th>
+<th>Решение</th>
+<th>Почему</th>
+<th>Альтернативы</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-02-01</td>
+<td>used_count меняем условным UPDATE</td>
+<td>иначе гонка превышает лимит</td>
+<td>блокировка строки — медленнее</td>
+</tr>
+<tr>
+<td>2026-02-01</td>
+<td>410 для просроченного купона</td>
+<td>объект больше не действует</td>
+<td>409 — конфликт состояния</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7_5">Л7. Правило обновления</h2>
+<ul>
+<li>изменили поведение -&gt; CONTEXT.md в том же коммите;</li>
+<li>приняли решение -&gt; строка в DECISIONS.md;</li>
+<li>закончили день -&gt; WORKLOG.md;</li>
+<li>если не обновили — считайте, что изменения не было.</li>
+</ul>
+<h2 id="8-15">Л8. Чек-лист возврата (15 минут)</h2>
+<ol>
+<li>Открыть WORKLOG.md, последнюю запись — что было и где остановились.</li>
+<li>Открыть CONTEXT.md — что это и как запустить.</li>
+<li>Собрать и прогнать тесты (красное — сначала чинить).</li>
+<li>Пробежать DECISIONS.md — не спорить с прошлым собой.</li>
+<li>Взять первый пункт «Следующий шаг».</li>
+</ol>
+<h2 id="9-x-y">Л9. Карта «меняю X -&gt; смотрю Y»</h2>
+<table>
+<thead>
+<tr>
+<th>Меняю</th>
+<th>Смотрю</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>поле в БД</td>
+<td>design.md, миграции, сущность, маппер</td>
+</tr>
+<tr>
+<td>правило</td>
+<td>инварианты в design.md, тесты на правило</td>
+</tr>
+<tr>
+<td>эндпоинт</td>
+<td>CONTEXT.md (API), контроллер, DTO, тесты кодов</td>
+</tr>
+<tr>
+<td>событие</td>
+<td>контракты событий, ключ партиции, consumer</td>
+</tr>
+<tr>
+<td>лимит или квоту</td>
+<td>Г8 (атомарные операции), CHECK в БД</td>
+</tr>
+<tr>
+<td>текст ошибки</td>
+<td>Е8 (коды и формат)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="10_1">Л10. Признаки, что контекст потерян</h2>
+<table>
+<thead>
+<tr>
+<th>Признак</th>
+<th>Что делать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>код не собирается</td>
+<td>сначала починить сборку</td>
+</tr>
+<tr>
+<td>тесты красные</td>
+<td>не начинать новую фичу</td>
+</tr>
+<tr>
+<td>нет WORKLOG.md</td>
+<td>завести и записать текущее состояние</td>
+</tr>
+<tr>
+<td>нет CONTEXT.md</td>
+<td>написать по шаблону Л5, 30 минут</td>
+</tr>
+<tr>
+<td>непонятно, почему поле так называется</td>
+<td>искать в DECISIONS.md</td>
+</tr>
+<tr>
+<td>«что дальше» неизвестно</td>
+<td>восстановить список и записать</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-">Л11. Чек-лист блока Л</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="50"><span>есть WORKLOG.md с записью за последний день</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="51"><span>в записи есть «Следующий шаг» (1–3 задачи)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="52"><span>проект собирается на конец дня</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="53"><span>есть CONTEXT.md на одну страницу</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="54"><span>есть DECISIONS.md хотя бы с 3 записями</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="55"><span>в CONTEXT.md есть команды сборки и тестов</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="56"><span>правило обновления соблюдается в последних коммитах</span></label></li>
+</ul>
+<a id="appendix-a"></a>
+<h1 id="_17">Приложение А. Шаблоны</h1>
+<h2 id="1_9">А1. Контроллер</h2>
+<pre><code class="language-java">@RestController
+@RequestMapping(&quot;/api/v1/rides&quot;)
+@RequiredArgsConstructor
+public class RideController {
+
+    private final RideService service;
+
+    @PostMapping
+    @PreAuthorize(&quot;hasRole('USER')&quot;)
+    public ResponseEntity&lt;RideResponse&gt; create(@Valid @RequestBody RideRequest request) {
+        RideResponse body = service.create(request);
+        return ResponseEntity.created(URI.create(&quot;/api/v1/rides/&quot; + body.id())).body(body);
+    }
+
+    @GetMapping
+    public PageResponse&lt;RideResponse&gt; list(@RequestParam(required = false) Long cursor,
+                                           @RequestParam(defaultValue = &quot;20&quot;) int limit) {
+        return service.list(cursor, Math.min(Math.max(limit, 1), 200));
+    }
+}
+</code></pre>
+<h2 id="2_9">А2. Сервис</h2>
+<pre><code class="language-java">@Service
+@RequiredArgsConstructor
+public class RideService {
+
+    private final RideRepository repository;
+    private final RideMapper mapper;
+
+    @Transactional
+    public RideResponse create(RideRequest request) {
+        Ride ride = mapper.toEntity(request);
+        return mapper.toResponse(repository.save(ride));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse&lt;RideResponse&gt; list(Long cursor, int limit) {
+        Slice&lt;Ride&gt; slice = repository.findPage(cursor, PageRequest.of(0, limit));
+        // ... nextCursor
+    }
+}
+</code></pre>
+<h2 id="3_8">А3. Единый обработчик ошибок</h2>
+<pre><code class="language-java">@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity&lt;ErrorResponse&gt; notFound(NotFoundException e) {
+        return ResponseEntity.status(404).body(new ErrorResponse(e.getMessage(), &quot;NOT_FOUND&quot;));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;ErrorResponse&gt; unknown(Exception e) {
+        log.error(&quot;Unhandled error&quot;, e);
+        return ResponseEntity.status(500).body(new ErrorResponse(&quot;Internal error&quot;, &quot;INTERNAL&quot;));
+    }
+}
+</code></pre>
+<hr />
+<h1 id="_18">Приложение Б. Сводная таблица решений</h1>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Да</th>
+<th>Нет</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Отдельный сервис?</td>
+<td>своя БД + свой темп + своя команда</td>
+<td>модуль</td>
+</tr>
+<tr>
+<td>Асинхронно?</td>
+<td>не нужен немедленный ответ</td>
+<td>HTTP</td>
+</tr>
+<tr>
+<td>Outbox?</td>
+<td>потеря события недопустима</td>
+<td>отправка напрямую</td>
+</tr>
+<tr>
+<td>Кэш?</td>
+<td>10:1 чтение/запись и задержка допустима</td>
+<td>без кэша</td>
+</tr>
+<tr>
+<td>Ключ API?</td>
+<td>создаёт ресурс</td>
+<td>без ключа</td>
+</tr>
+<tr>
+<td>Индекс?</td>
+<td>есть запрос с этим полем</td>
+<td>без индекса</td>
+</tr>
+<tr>
+<td>Keyset?</td>
+<td>&gt; 1 млн строк</td>
+<td>offset</td>
+</tr>
+<tr>
+<td>Soft delete?</td>
+<td>данные нужны после «удаления»</td>
+<td>физическое удаление</td>
+</tr>
+<tr>
+<td>Версионирование?</td>
+<td>параллельное редактирование</td>
+<td>без <code>@Version</code></td>
+</tr>
+<tr>
+<td>UUID?</td>
+<td>id генерируется вне БД</td>
+<td>bigint identity</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1 id="_19">Приложение В. Такси: сквозной проход</h1>
+<p><strong>А. Проектирование.</strong> Сервисы: <code>ride-service</code> (поездки), <code>driver-service</code> (водители),
+<code>payment-service</code>. Между ride и driver — синхронно только «найти ближайшего» (нужен ответ),
+остальное — события. NFR: 500 RPS пик, p99 200 мс, 10 млн поездок в год.</p>
+<p><strong>Б. Проект.</strong> Java 21, Spring Boot 4.2, Postgres, Kafka, Redis. Health, Prometheus, JWT.</p>
+<p><strong>В. Данные.</strong> <code>rides(id bigint, client_id FK, driver_id FK, status varchar CHECK, price numeric,
+created_at, updated_at, deleted_at)</code>. Индексы: <code>(client_id, created_at)</code>, частичный
+<code>(status) where deleted_at is null</code>.</p>
+<p><strong>Г. Репозиторий.</strong> <code>findByClientIdOrderByCreatedAtDesc</code> (keyset по id), <code>findActiveByDriver</code>,
+<code>findPage</code>.</p>
+<p><strong>Д. Сервис.</strong> Создание поездки: проверка «нет активной» в транзакции, поиск водителя — до
+транзакции. Событие <code>ride.requested</code> — через outbox (потеря недопустима). Кэш — только
+справочник тарифов.</p>
+<p><strong>Е. API.</strong> <code>POST /rides</code> с <code>Idempotency-Key</code>, <code>GET /rides?cursor=</code>, <code>POST /rides/{id}/cancel</code>.
+Владение: клиент видит только свои поездки (404 на чужие).</p>
+<p><strong>Ж. Интеграции.</strong> HTTP к driver-service: connect 300 мс, read 1 с, circuit breaker. Kafka:
+ключ = rideId, 6 партиций, DLT. Consumer идемпотентен по <code>eventId</code>.</p>
+<p><strong>З. Тесты.</strong> Unit на переходы статусов, IT на keyset-пагинацию, тест на IDOR, нагрузочный
+профиль 70/30.</p>
+<hr />
+<hr />
+<a id="glossary"></a>
+<h1 id="_20">Приложение Г. Глоссарий</h1>
+<p>Сложные слова из документа. Каждое — определение и маленький пример.
+Из текста сюда ведут ссылки: Ctrl+клик по слову — и вы здесь.</p>
+<hr />
+<a id="g-domain"></a>
+<h2 id="domain">Домен (domain)</h2>
+<p><strong>Что это.</strong> Область бизнеса, про которую написана программа, вместе с её правилами и словами.</p>
+<p><strong>Пример.</strong> В такси домены: «поездки», «оплата», «водители». Внутри домена «поездки» слова
+«заказ», «маршрут», «отмена» значат одно и то же для всех.</p>
+<p><strong>Зачем.</strong> Если два человека называют «заказом» разные вещи — это два разных домена, и их
+надо разделять, иначе в коде будет путаница.</p>
+<hr />
+<a id="g-bounded-context"></a>
+<h2 id="bounded-context">Bounded context (ограниченный контекст)</h2>
+<p><strong>Что это.</strong> Граница, внутри которой слово имеет ровно одно значение.</p>
+<p><strong>Пример.</strong> В домене «доставка» «заказ» — это коробка с товарами. В домене «оплата» «заказ» —
+это сумма и статус платежа. Это два разных контекста, и объединять их в одну сущность нельзя.</p>
+<p><strong>Зачем.</strong> Помогает решить, где провести границу сервиса: контекст обычно и есть сервис.</p>
+<hr />
+<a id="g-entity"></a>
+<h2 id="entity">Сущность (entity)</h2>
+<p><strong>Что это.</strong> Объект, у которого есть свой id, и который отличается от других таких же объектов.</p>
+<p><strong>Пример.</strong> Две поездки с одинаковым маршрутом и ценой — разные сущности, потому что у них
+разные id. А «расстояние» — не сущность: это число, которое считается.</p>
+<p><strong>Признак.</strong> Если объект нужно хранить и находить по id — это сущность.</p>
+<hr />
+<a id="g-aggregate"></a>
+<h2 id="aggregate">Агрегат (aggregate)</h2>
+<p><strong>Что это.</strong> Сущность вместе с её «детьми», которые меняются только вместе с ней и проверяются
+тоже вместе.</p>
+<p><strong>Пример.</strong> Заказ и его позиции. Нельзя добавить позицию в несуществующий заказ. Сумма заказа
+должна совпадать с суммой позиций. Поэтому заказ и позиции — один агрегат.</p>
+<p><strong>Пример из такси.</strong> Поездка и её точки маршрута — один агрегат.</p>
+<p><strong>Главное правило.</strong> Одна транзакция изменяет <strong>один</strong> агрегат. Нужно изменить два — делайте
+это двумя шагами и событием, а не одной большой транзакцией.</p>
+<p><strong>Зачем.</strong> Агрегаты задают границы таблиц, транзакций и проверок. Это самое дорогое решение
+в проектировании: переделывать границы потом очень больно.</p>
+<hr />
+<a id="g-aggregate-root"></a>
+<h2 id="-aggregate-root">Агрегат-корень (aggregate root)</h2>
+<p><strong>Что это.</strong> Главная сущность агрегата. Снаружи обращаются только к ней, а она уже управляет
+своими «детьми».</p>
+<p><strong>Пример.</strong> Заказ — корень. Снаружи говорят «добавь позицию в заказ №5», а не «создай позицию
+саму по себе». Позиция без заказа не имеет смысла.</p>
+<p><strong>Признак.</strong> У корня есть свой репозиторий. У детей своего репозитория нет — их достают через
+корень.</p>
+<p><strong>Зачем.</strong> Так нельзя случайно изменить «ребёнка» в обход правил родителя.</p>
+<hr />
+<a id="g-invariant"></a>
+<h2 id="invariant">Инвариант (invariant)</h2>
+<p><strong>Что это.</strong> Правило, которое должно быть верно <strong>всегда</strong>, при любых действиях и в любой момент
+времени.</p>
+<p><strong>Пример.</strong> «У водителя не может быть двух активных поездок». Не «обычно не бывает», а
+«не может быть никогда».</p>
+<p><strong>Как проверить.</strong> Инвариант можно проверить одним SQL-запросом. Если нельзя — он
+сформулирован размыто.</p>
+<p><strong>Зачем.</strong> Инварианты превращаются в уникальные индексы, проверки в коде и блокировки.
+Если правило не записано — его негде проверить, и оно обязательно нарушится.</p>
+<hr />
+<a id="g-state"></a>
+<h2 id="state">Состояние (state, статус)</h2>
+<p><strong>Что это.</strong> Этап, на котором сейчас находится сущность.</p>
+<p><strong>Пример.</strong> Заказ такси: новый → принят → в пути → завершён. Или отменён.</p>
+<p><strong>Правило.</strong> Состояние — это фиксированный список (enum), а не произвольная строка. Переходы
+между состояниями описываются таблицей: из какого, каким действием, в какое, при каком условии.</p>
+<p><strong>Зачем.</strong> Таблица переходов не даёт появиться статусам вроде «ожидает_но_не_совсем» и
+позволяет проверить, что отменить завершённую поездку нельзя.</p>
+<hr />
+<a id="g-event"></a>
+<h2 id="event">Событие (event)</h2>
+<p><strong>Что это.</strong> Сообщение «что-то произошло», которое один сервис отправляет другим.</p>
+<p><strong>Пример.</strong> «Поездка завершена» — событие. Оно нужно оплате (списать деньги) и аналитике
+(посчитать статистику). Отправитель не ждёт ответа.</p>
+<p><strong>Отличие от звонка.</strong> Звонок (HTTP) — ждём ответа сейчас. Событие — отправили и забыли;
+получатель прочитает, когда сможет.</p>
+<p><strong>Зачем.</strong> События развязывают сервисы: если аналитика упала, поездки продолжают работать.</p>
+<hr />
+<a id="g-contract"></a>
+<h2 id="contract">Контракт (contract)</h2>
+<p><strong>Что это.</strong> Договор между клиентом и сервисом: адрес, что присылают, что получают, какие
+бывают ошибки.</p>
+<p><strong>Пример.</strong> POST /api/v1/rides с телом {адрес, координаты} возвращает 201 и {id, статус}.
+Ошибки: 400 (неверный адрес), 401 (нет токена).</p>
+<p><strong>Зачем.</strong> Контракт пишется до кода, чтобы клиент и сервер не разошлись. Если контракт
+меняется несовместимо — нужна новая версия (/v2).</p>
+<hr />
+<a id="g-idempotency"></a>
+<h2 id="idempotency">Идемпотентность (idempotency)</h2>
+<p><strong>Что это.</strong> Свойство операции: повтор того же запроса не создаёт второго результата.</p>
+<p><strong>Пример.</strong> Пассажир нажал «заказать», телефон потерял сеть, запрос ушёл дважды. Без
+идемпотентности будет два заказа и два водителя.</p>
+<p><strong>Как делают.</strong> Клиент присылает ключ (Idempotency-Key). Сервер запоминает ключ и ответ
+на первый запрос, а на повтор возвращает тот же ответ.</p>
+<p><strong>Зачем.</strong> Мобильная сеть, ретраи и двойные клики — норма жизни, а не исключение.</p>
+<hr />
+<a id="g-nfr"></a>
+<h2 id="nfr">NFR (нефункциональные требования)</h2>
+<p><strong>Что это.</strong> Требования не к «что делает», а к «как быстро и надёжно»: скорость, нагрузка,
+доступность, объём данных.</p>
+<p><strong>Пример.</strong> 500 запросов в секунду в пике, ответ за 200 мс в 99 % случаев, 10 млн строк в год,
+потеря событий недопустима.</p>
+<p><strong>Зачем.</strong> Без чисел нельзя выбрать базу, индексы и кэш. «Быстро» — не требование.</p>
+<hr />
+<a id="g-outbox"></a>
+<h2 id="outbox">Outbox</h2>
+<p><strong>Что это.</strong> Таблица в базе, куда сервис пишет событие <strong>в той же транзакции</strong>, что и изменение
+данных. Отдельный процесс потом читает эту таблицу и отправляет события в брокер.</p>
+<p><strong>Пример.</strong> Оплата прошла → в одной транзакции сохранили платёж и строку в outbox. Даже если
+Kafka недоступна, событие не потеряется: оно лежит в таблице и уйдёт позже.</p>
+<p><strong>Зачем.</strong> Гарантия «событие не потеряется», когда отправка в брокер и запись в БД — разные
+системы.</p>
+<hr />
+<a id="g-keyset"></a>
+<h2 id="keyset-">Keyset-пагинация</h2>
+<p><strong>Что это.</strong> Способ листать список «после последнего увиденного элемента», а не «пропусти N».</p>
+<p><strong>Пример.</strong> Вместо ?page=5&amp;size=20 — ?cursor=100&amp;limit=20: «покажи 20 записей с id больше 100».</p>
+<p><strong>Зачем.</strong> Offset на больших таблицах заставляет базу пересчитывать и пропускать миллионы
+строк, а при вставках страницы «съезжают».</p>
+<hr />
+<a id="g-n-plus-one"></a>
+<h2 id="n1">N+1</h2>
+<p><strong>Что это.</strong> Одна проблема производительности: сначала одним запросом достали 100 строк, а
+потом для каждой строки сделали ещё по запросу. Итого 101 запрос.</p>
+<p><strong>Пример.</strong> Список поездок + для каждой поездки отдельный запрос «а кто водитель».</p>
+<p><strong>Лечение.</strong> Загрузить связи одним запросом (join fetch / entity graph) или сразу выбрать
+готовые DTO.</p>
+<hr />
+<a id="g-dlt"></a>
+<h2 id="dlt-dead-letter-topic">DLT (dead letter topic)</h2>
+<p><strong>Что это.</strong> Отдельная очередь для сообщений, которые не удалось обработать после нескольких
+попыток.</p>
+<p><strong>Пример.</strong> Событие «поездка завершена» с битым полем цены падает 5 раз. Чтобы оно не
+блокировало очередь, его кладут в DLT и разбираются вручную.</p>
+<p><strong>Зачем.</strong> Одно «ядовитое» сообщение не должно останавливать обработку всех остальных.</p>
+<hr />
+<a id="g-circuit-breaker"></a>
+<h2 id="circuit-breaker">Circuit breaker</h2>
+<p><strong>Что это.</strong> «Выключатель»: если соседний сервис стабильно падает, мы перестаём к нему
+обращаться на время, вместо того чтобы ждать таймаут на каждом запросе.</p>
+<p><strong>Пример.</strong> Сервис тарифов не отвечает → 5 ошибок подряд → 30 секунд вообще не звоним ему,
+отдаём цену из кэша.</p>
+<p><strong>Зачем.</strong> Один медленный сосед иначе забирает все наши потоки и роняет нас тоже.</p>
+<hr />
+<a id="g-slo"></a>
+<h2 id="slo">SLO</h2>
+<p><strong>Что это.</strong> Обещание по качеству работы, выраженное числом.</p>
+<p><strong>Пример.</strong> «99.9 % запросов успешны» или «99 % запросов быстрее 300 мс».</p>
+<p><strong>Зачем.</strong> По SLO настраиваются алерты: будить человека, когда обещание нарушается, а не
+когда «что-то странно».</p>
+<hr />
+<a id="g-soft-delete"></a>
+<h2 id="soft-delete">Soft delete</h2>
+<p><strong>Что это.</strong> «Удаление» пометкой в колонке deleted_at вместо физического удаления строки.</p>
+<p><strong>Пример.</strong> Пользователь нажал «удалить плейлист» — строка осталась, но у неё заполнено
+deleted_at, и все запросы её больше не видят.</p>
+<p><strong>Зачем.</strong> Данные нужны для истории и восстановления. Но: все запросы обязаны фильтровать
+удалённые, а уникальные индексы — учитывать deleted_at.</p>
+<hr />
+<a id="g-optimistic-lock"></a>
+<h2 id="_21">Оптимистичная блокировка</h2>
+<p><strong>Что это.</strong> Способ не потерять чужое изменение: у строки есть version. При сохранении
+проверяем, что версия не изменилась с момента чтения.</p>
+<p><strong>Пример.</strong> Два администратора открыли один заказ. Первый сохранил — версия стала 2. Второй
+сохраняет со версией 1 — база отвечает конфликтом, и он видит «данные изменились».</p>
+<p><strong>Зачем.</strong> Без этого второе сохранение молча затрёт первое.</p>
+<hr />
+<a id="g-skip-locked"></a>
+<h2 id="skip-locked">SKIP LOCKED</h2>
+<p><strong>Что это.</strong> Указание базе: «возьми свободные строки, а те, что уже заняты другим процессом,
+пропусти».</p>
+<p><strong>Пример.</strong> Два экземпляра сервиса одновременно разбирают очередь событий. Каждый берёт свои
+100 строк и не ждёт другого.</p>
+<p><strong>Зачем.</strong> Позволяет безопасно обрабатывать очередь несколькими процессами без дублей.</p>
+<hr />
+<a id="g-transaction"></a>
+<h2 id="_22">Транзакция</h2>
+<p><strong>Что это.</strong> «Всё или ничего»: либо все изменения сохранились, либо ни одного.</p>
+<p><strong>Пример.</strong> Списание денег и запись заказа — одна транзакция. Если запись заказа упала,
+деньги не списались.</p>
+<p><strong>Правило.</strong> Внутри транзакции не делают сетевых вызовов: пока она открыта, база держит
+блокировки.</p>
+<hr />
+<a id="g-expand-contract"></a>
+<h2 id="expandcontract">Expand/contract (миграция без простоя)</h2>
+<p><strong>Что это.</strong> Способ менять схему БД в три шага: сначала добавить новое (expand), потом
+перевести код на новое (migrate), и только потом удалить старое (contract).</p>
+<p><strong>Пример.</strong> Нужно переименовать колонку name в title: добавить title, писать в обе,
+читать из title, потом удалить name.</p>
+<p><strong>Зачем.</strong> Удаление колонки в том же релизе, что и переименование, ломает старую версию
+приложения, которая ещё работает во время раскатки.</p>
+<a id="appendix-d"></a>
+<h1 id="_23">Приложение Д. Как проверять код из документа</h1>
+<p>Главная проблема документации с кодом: <strong>код в тексте расходится с кодом в жизни</strong>. Через месяц
+пример не компилируется, а читатель копирует ошибку.</p>
+<p>Правило этого плейбука: <strong>любой код в документе существует в репозитории и собирается</strong>.</p>
+<h2 id="1_10">Д1. Где лежит проверяемый код</h2>
+<table>
+<thead>
+<tr>
+<th>Что</th>
+<th>Где</th>
+<th>Чем проверяется</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Пример сервиса бронирования</td>
+<td><a href="samples/booking">samples/booking</a></td>
+<td><code>./gradlew -p docs/playbook/samples/booking compileJava</code></td>
+</tr>
+<tr>
+<td>Схемы БД пилота</td>
+<td><a href="pilot/schema.sql">pilot/schema.sql</a></td>
+<td>применяются к PostgreSQL 16</td>
+</tr>
+<tr>
+<td>Схемы двух сервисов</td>
+<td><a href="cases/order-inventory">cases/order-inventory</a></td>
+<td>применяются к PostgreSQL 16</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-">Д2. Чек-лист перед вставкой кода в документ</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task="57"><span>код лежит в <code>samples/</code> или <code>pilot/</code>, а не только в тексте</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="58"><span><code>compileJava</code> проходит</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="59"><span>все импорты на месте (особенно <code>Limit</code>, <code>PageResponse</code>, исключения)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="60"><span>один публичный тип на файл</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="61"><span>код не противоречит контракту из блока Е (поля, коды, пагинация)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task="62"><span>если в коде есть <code>catch</code>, он ловит конкретное исключение</span></label></li>
+</ul>
+<h2 id="3_9">Д3. Чем ловится какая ошибка</h2>
+<table>
+<thead>
+<tr>
+<th>Ошибка</th>
+<th>Компилятор</th>
+<th>Тест</th>
+<th>Ревью</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>отсутствует импорт</td>
+<td>да</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>package-private тип</td>
+<td>да</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>enum сравнили со строкой в JPQL</td>
+<td>—</td>
+<td>да (контекст не поднимется)</td>
+<td>да</td>
+</tr>
+<tr>
+<td><code>catch</code> на всё</td>
+<td>—</td>
+<td>—</td>
+<td>да</td>
+</tr>
+<tr>
+<td>500 вместо 409</td>
+<td>—</td>
+<td>да (тест на код ответа)</td>
+<td>да</td>
+</tr>
+<tr>
+<td>нет проверки владения</td>
+<td>—</td>
+<td>да (тест IDOR)</td>
+<td>да</td>
+</tr>
+<tr>
+<td>гонка на инварианте</td>
+<td>—</td>
+<td>да (тест на два потока)</td>
+<td>да</td>
+</tr>
+<tr>
+<td>контракт не совпадает</td>
+<td>—</td>
+<td>да (тест на поля ответа)</td>
+<td>да</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4_8">Д4. Что уже было найдено (чтобы не повторять)</h2>
+<p>На первом варианте примера бронирования: 4 ошибки компиляции и 7 логических.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ошибка</th>
+<th>Причина</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>BookingResponse</code> без <code>public</code></td>
+<td>два типа в одном файле</td>
+</tr>
+<tr>
+<td>2</td>
+<td>нет импорта <code>Limit</code></td>
+<td>код писали руками, не собирали</td>
+</tr>
+<tr>
+<td>3</td>
+<td>нет классов исключений</td>
+<td>«потом добавлю»</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>catch (DataIntegrityViolationException)</code> на всё</td>
+<td>не подумали про FK и CHECK</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>IllegalArgumentException</code> из DTO</td>
+<td>валидация не через Bean Validation</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>IllegalStateException</code> из домена</td>
+<td>нет своих исключений</td>
+</tr>
+<tr>
+<td>7</td>
+<td>нет <code>@RestControllerAdvice</code></td>
+<td>не проверили формат ошибок</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>List</code> вместо <code>PageResponse</code></td>
+<td>контракт не сверяли с кодом</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>b.status = 'ACTIVE'</code> в JPQL</td>
+<td>enum как строка</td>
+</tr>
+<tr>
+<td>10</td>
+<td>курсор только по времени</td>
+<td>не учли одинаковые <code>startsAt</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>@RequestAttribute</code> обязательный</td>
+<td>не подумали про отсутствие атрибута</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-ci-">Д5. CI-шаг</h2>
+<pre><code class="language-yaml">- name: Compile documentation samples
+  run: ./gradlew -p docs/playbook/samples/booking compileJava --no-daemon
+</code></pre>
+<p>Без этого шага примеры снова начнут расходиться с документом.</p>
+<h2 id="6_4">Д6. Правило для будущих правок</h2>
+<p>Если меняете код в документе — меняйте его в <code>samples/</code> и прогоняйте сборку.
+Если меняете <code>samples/</code> — проверьте, что документ всё ещё описывает именно этот код.</p>
+<hr />
+<h1 id="_24">Приложение Е. Проверка после правок</h1>
+<p>Перед коммитом документа:</p>
+<ol>
+<li><code>python docs/playbook/build.py</code> — собрать HTML.</li>
+<li><code>./gradlew -p docs/playbook/samples/booking compileJava</code> — собрать пример.</li>
+<li>Открыть <code>index.html</code> и проверить, что новые ссылки не битые.</li>
+<li>Пройтись по чек-листу Д2.</li>
+</ol>
+  </main>
+</div>
+<script>
+  const STORE = 'simu-playbook-tasks';
+  const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
+  const boxes = [...document.querySelectorAll('input[type=checkbox][data-task]')];
+  const doneEl = document.getElementById('done');
+  function refresh() {
+    const n = boxes.filter(b => b.checked).length;
+    doneEl.textContent = n;
+    localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(boxes.map(b => [b.dataset.task, b.checked]))));
+  }
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.task];
+    b.addEventListener('change', refresh);
+  });
+  refresh();
+
+  document.querySelectorAll('pre').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.textContent = 'копировать';
+    btn.onclick = async () => {
+      await navigator.clipboard.writeText(pre.querySelector('code')?.innerText || pre.innerText);
+      btn.textContent = 'скопировано';
+      setTimeout(() => btn.textContent = 'копировать', 1200);
+    };
+    pre.appendChild(btn);
+  });
+
+  const search = document.getElementById('search');
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    document.querySelectorAll('#toc a').forEach(a => {
+      a.classList.toggle('hidden', q.length > 0 && !a.textContent.toLowerCase().includes(q));
+    });
+  });
+
+  const links = [...document.querySelectorAll('#toc a')];
+  const byId = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(l => l.classList.remove('active'));
+      byId.get(e.target.id)?.classList.add('active');
+    });
+  }, { rootMargin: '-70px 0px -70% 0px' });
+  document.querySelectorAll('main h1, main h2, main h3').forEach(h => observer.observe(h));
+</script>
+</body>
+</html>

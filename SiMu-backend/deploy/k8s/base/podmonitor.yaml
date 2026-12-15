@@ -1,0 +1,19 @@
+# Lets the Prometheus Operator (kube-prometheus-stack) scrape every SiMu pod.
+# The pods already expose /actuator/prometheus; this resource tells the operator where to look.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: simu-services
+  namespace: simu
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames: [simu]
+  selector:
+    matchLabels:
+      part-of: simu
+  podMetricsEndpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s

@@ -1,0 +1,22 @@
+plugins {
+    id 'java'
+}
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(21) }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    compileOnly platform('org.springframework.boot:spring-boot-dependencies:4.2.0')
+    compileOnly 'jakarta.persistence:jakarta.persistence-api'
+    compileOnly 'jakarta.validation:jakarta.validation-api'
+    compileOnly 'org.springframework:spring-context'
+    compileOnly 'org.springframework:spring-tx'
+    compileOnly 'org.springframework:spring-web'
+    compileOnly 'org.springframework:spring-webmvc'
+    compileOnly 'org.springframework.security:spring-security-core'
+    compileOnly 'org.springframework.data:spring-data-jpa'
+    compileOnly 'org.springframework.data:spring-data-commons'
+}
